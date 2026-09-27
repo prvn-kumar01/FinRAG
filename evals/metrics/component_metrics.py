@@ -57,7 +57,7 @@ def evaluate_retrieval_case(
     first_match_rank = 0
 
     for rank, chunk in enumerate(chunks_to_check, 1):
-        chunk_text = chunk.get("text", "")
+        chunk_text = chunk.text if hasattr(chunk, "text") else chunk.get("text", "") if isinstance(chunk, dict) else str(chunk)
         norm_chunk = normalize_text_for_eval(chunk_text)
 
         # Check for substring match or high token overlap (> 65%)
@@ -69,7 +69,10 @@ def evaluate_retrieval_case(
             break
 
     # Full context recall across all retrieved chunks
-    full_retrieved = " ".join(c.get("text", "") for c in chunks_to_check)
+    full_retrieved = " ".join(
+        (c.text if hasattr(c, "text") else c.get("text", "") if isinstance(c, dict) else str(c))
+        for c in chunks_to_check
+    )
     full_recall = compute_string_overlap_recall(full_retrieved, source_passage)
 
     return {

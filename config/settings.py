@@ -56,25 +56,50 @@ TARGET_COMPANIES = {
 SEC_EDGAR_COMPANY_NAME = os.getenv("SEC_EDGAR_COMPANY_NAME", "FinRAGLab")
 SEC_EDGAR_EMAIL = os.getenv("SEC_EDGAR_EMAIL", "researcher@finraglab.internal")
 
-# API Keys
+# API Keys & Observability
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
 LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
 
+# LangSmith Observability Settings
+LANGCHAIN_TRACING_V2 = os.getenv("LANGCHAIN_TRACING_V2", "true").lower() == "true"
+LANGCHAIN_API_KEY = os.getenv("LANGCHAIN_API_KEY", "")
+LANGCHAIN_PROJECT = os.getenv("LANGCHAIN_PROJECT", "finrag-eval-lab")
+LANGCHAIN_ENDPOINT = os.getenv("LANGCHAIN_ENDPOINT", "https://api.smith.langchain.com")
+
+if LANGCHAIN_TRACING_V2 and LANGCHAIN_API_KEY:
+    os.environ["LANGCHAIN_TRACING_V2"] = "true"
+    os.environ["LANGCHAIN_API_KEY"] = LANGCHAIN_API_KEY
+    os.environ["LANGCHAIN_PROJECT"] = LANGCHAIN_PROJECT
+    os.environ["LANGCHAIN_ENDPOINT"] = LANGCHAIN_ENDPOINT
+
 # Model Configurations
-GENERATION_MODEL = os.getenv("GENERATION_MODEL", "llama-3.3-70b-versatile")
+GENERATION_MODEL = os.getenv("GENERATION_MODEL", "qwen/qwen3.8-27b")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
-RERANKER_MODEL = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-base")
+RERANKER_MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 
 # Chunking Configuration
 DEFAULT_CHUNK_SIZE = 1000
 DEFAULT_CHUNK_OVERLAP = 200
 
+# Semantic Chunking Configuration (Phase 3)
+SEMANTIC_BREAKPOINT_PERCENTILE = 30
+MIN_SEMANTIC_CHUNK_SIZE = 200
+MAX_SEMANTIC_CHUNK_SIZE = 3000
+TABLE_CONTEXT_PREFIX_SENTENCES = 3
+
 # Retrieval Configuration
 DEFAULT_TOP_K = 10
 RRF_K = 60
+
+# Phase 4: Query Enhancement & Reranking Configuration
+RETRIEVAL_POOL_SIZE = int(os.getenv("RETRIEVAL_POOL_SIZE", "20"))
+RERANK_TOP_K = int(os.getenv("RERANK_TOP_K", "5"))
+RERANKER_BATCH_SIZE = int(os.getenv("RERANKER_BATCH_SIZE", "16"))
+MULTI_QUERY_COUNT = int(os.getenv("MULTI_QUERY_COUNT", "3"))
+HYDE_MAX_TOKENS = int(os.getenv("HYDE_MAX_TOKENS", "256"))
 
 # Evaluation Metric Thresholds (DeepEval)
 FAITHFULNESS_THRESHOLD = 0.70
@@ -87,3 +112,4 @@ COMPANY_ISOLATION_THRESHOLD = 1.00  # Zero-tolerance GATE
 # Runtime Environment
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+

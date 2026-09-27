@@ -9,7 +9,6 @@ from config.settings import DEFAULT_CHUNK_OVERLAP, DEFAULT_CHUNK_SIZE
 from src import logger
 from src.chunking.base_chunker import BaseChunker, Chunk
 
-
 class NaiveChunker(BaseChunker):
     """Splits documents into fixed-size chunks using recursive character splitting."""
 

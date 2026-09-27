@@ -1,10 +1,13 @@
 """Base abstractions for document chunking in FinRAG-Eval Lab."""
 from abc import ABC, abstractmethod
+#Yeh Python mein ek blueprint ya contract banata hai. Agar aap chahte hain ki kisi base class ka direct object na bane, balki dusri child classes use inherit karein aur unmein ek specific function hona compulsory ho, tab ise use karte hain.
+
+
 from dataclasses import dataclass, field
 from typing import Any, Dict, List
 
 
-@dataclass
+@dataclass # create constructor for below class automatically 
 class Chunk:
     """Represents an atomic text chunk derived from a filing document."""
 

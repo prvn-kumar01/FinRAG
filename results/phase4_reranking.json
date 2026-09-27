@@ -1,0 +1,1835 @@
+{
+  "timestamp": "2026-09-26T13:43:14.974542Z",
+  "phase": "phase4_reranking",
+  "milestone": "MVP-1 (Portfolio-Ready)",
+  "golden_dataset": "C:\\Praveen\\DS Projects\\Advanced RAG\\data\\golden\\v1_baseline_golden.json",
+  "total_test_cases": 25,
+  "primary_configuration": "Config B (Hybrid + Cross-Encoder Reranker)",
+  "primary_summary": {
+    "hit_at_5": 0.76,
+    "mrr": 0.4707,
+    "token_recall": 0.8208
+  },
+  "deltas_vs_phase2_naive": {
+    "hit_at_5": 0.24,
+    "mrr": 0.0542,
+    "token_recall": -0.0136
+  },
+  "deltas_vs_phase3_hybrid": {
+    "hit_at_5": 0.12,
+    "mrr": -0.0347,
+    "token_recall": -0.08
+  },
+  "ablation_matrix": {
+    "Config A (Hybrid Baseline)": {
+      "config_name": "Config A (Hybrid Baseline)",
+      "aggregate_summary": {
+        "hit_at_5": 0.52,
+        "mrr": 0.4467,
+        "token_recall": 0.7145
+      },
+      "latency_summary": {
+        "retrieval_ms": {
+          "mean_ms": 618.52,
+          "p50_ms": 15.37,
+          "p95_ms": 10554.13
+        },
+        "rerank_ms": {
+          "mean_ms": 0.0,
+          "p50_ms": 0.0,
+          "p95_ms": 0.0
+        },
+        "total_ms": {
+          "mean_ms": 618.53,
+          "p50_ms": 15.37,
+          "p95_ms": 10554.13
+        },
+        "total_retrieval_ms": {
+          "mean_ms": 618.53,
+          "p50_ms": 15.37,
+          "p95_ms": 10554.13
+        }
+      },
+      "by_company": {
+        "AAPL": {
+          "count": 9,
+          "hit_at_5": 0.2222,
+          "mrr": 0.2222,
+          "token_recall": 0.5386
+        },
+        "MSFT": {
+          "count": 8,
+          "hit_at_5": 0.875,
+          "mrr": 0.7292,
+          "token_recall": 0.8663
+        },
+        "TSLA": {
+          "count": 8,
+          "hit_at_5": 0.5,
+          "mrr": 0.4167,
+          "token_recall": 0.7605
+        }
+      },
+      "by_category": {
+        "comparative": {
+          "count": 2,
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.3833
+        },
+        "factual": {
+          "count": 11,
+          "hit_at_5": 0.4545,
+          "mrr": 0.3485,
+          "token_recall": 0.7291
+        },
+        "multi-hop": {
+          "count": 1,
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5
+        },
+        "numeric": {
+          "count": 7,
+          "hit_at_5": 0.5714,
+          "mrr": 0.5714,
+          "token_recall": 0.6942
+        },
+        "risk": {
+          "count": 4,
+          "hit_at_5": 1.0,
+          "mrr": 0.8333,
+          "token_recall": 0.9291
+        }
+      },
+      "test_cases": [
+        {
+          "id": "golden_001",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What was Apple's total net sales for fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.3333,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_002",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's cash and cash equivalents balance as of September 28, 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.25,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_003",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What major global business characteristic does Apple note regarding sales outside the United States?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_004",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What primary customer groups does Apple identify in its business description?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5882,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_005",
+          "company": "AAPL",
+          "category": "risk",
+          "question": "What risks does Apple highlight regarding its global supply chain and manufacturing operations?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9259,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_006",
+          "company": "AAPL",
+          "category": "comparative",
+          "question": "What percentage growth in net sales did Apple experience between fiscal year 2023 and fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.1667,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_007",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What does Apple's Item 1C describe regarding cybersecurity governance?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.75,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_008",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's total net sales for fiscal year 2023?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.3333,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_009",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What was Microsoft's total revenue for fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.25,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_010",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Server products and cloud services revenue increase, and what drove this growth?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_011",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "What was the growth in Microsoft 365 Commercial products and cloud services revenue?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9565,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_012",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What does Microsoft cite regarding responsible AI and reputation risks in its Item 1A?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9333,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_013",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What risk does Microsoft note regarding datacenter capacity?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.8571,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_014",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Dynamics products and cloud services revenue increase?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_015",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What role does LinkedIn play in Microsoft's business segments?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.9333,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_016",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "How were all of Microsoft's share repurchases funded during the fiscal year?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_017",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What were Tesla's total revenues for the year ended December 31, 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.4,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_018",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "What were Tesla's total automotive revenues in 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.4444,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_019",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "How much energy storage capacity did Tesla deploy in 2025?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.875,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_020",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What are Tesla's two primary lithium-ion battery energy storage products?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9048,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_021",
+          "company": "TSLA",
+          "category": "comparative",
+          "question": "What was Tesla's gross margin for total automotive in 2024 compared to 2023?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.6,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_022",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "In which U.S. states does Tesla currently maintain manufacturing facilities?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.96,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_023",
+          "company": "TSLA",
+          "category": "risk",
+          "question": "What critical risk does Tesla describe regarding lithium-ion battery cell supply?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_024",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What U.S. federal legislation does Tesla cite regarding energy storage system incentives and tax credits?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.9,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_025",
+          "company": "AAPL",
+          "category": "multi-hop",
+          "question": "Comparing Apple and Tesla in fiscal year 2024, what was each company's total revenue or net sales?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        }
+      ]
+    },
+    "Config B (Hybrid + Cross-Encoder Reranker)": {
+      "config_name": "Config B (Hybrid + Cross-Encoder Reranker)",
+      "aggregate_summary": {
+        "hit_at_5": 0.76,
+        "mrr": 0.4707,
+        "token_recall": 0.8208
+      },
+      "latency_summary": {
+        "retrieval_ms": {
+          "mean_ms": 286.0,
+          "p50_ms": 14.41,
+          "p95_ms": 4762.5
+        },
+        "rerank_ms": {
+          "mean_ms": 1417.24,
+          "p50_ms": 1108.12,
+          "p95_ms": 7944.43
+        },
+        "total_ms": {
+          "mean_ms": 1703.24,
+          "p50_ms": 1123.99,
+          "p95_ms": 12702.57
+        },
+        "total_retrieval_ms": {
+          "mean_ms": 1703.24,
+          "p50_ms": 1123.99,
+          "p95_ms": 12702.57
+        }
+      },
+      "by_company": {
+        "AAPL": {
+          "count": 9,
+          "hit_at_5": 0.6667,
+          "mrr": 0.2852,
+          "token_recall": 0.7909
+        },
+        "MSFT": {
+          "count": 8,
+          "hit_at_5": 0.875,
+          "mrr": 0.6458,
+          "token_recall": 0.8746
+        },
+        "TSLA": {
+          "count": 8,
+          "hit_at_5": 0.75,
+          "mrr": 0.5042,
+          "token_recall": 0.8006
+        }
+      },
+      "by_category": {
+        "comparative": {
+          "count": 2,
+          "hit_at_5": 0.5,
+          "mrr": 0.1667,
+          "token_recall": 0.8583
+        },
+        "factual": {
+          "count": 11,
+          "hit_at_5": 0.8182,
+          "mrr": 0.4606,
+          "token_recall": 0.8335
+        },
+        "multi-hop": {
+          "count": 1,
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5
+        },
+        "numeric": {
+          "count": 7,
+          "hit_at_5": 0.7143,
+          "mrr": 0.5286,
+          "token_recall": 0.7974
+        },
+        "risk": {
+          "count": 4,
+          "hit_at_5": 1.0,
+          "mrr": 0.6667,
+          "token_recall": 0.8886
+        }
+      },
+      "test_cases": [
+        {
+          "id": "golden_001",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What was Apple's total net sales for fiscal year 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 0.9167,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_002",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's cash and cash equivalents balance as of September 28, 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_003",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What major global business characteristic does Apple note regarding sales outside the United States?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_004",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What primary customer groups does Apple identify in its business description?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5294,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_005",
+          "company": "AAPL",
+          "category": "risk",
+          "question": "What risks does Apple highlight regarding its global supply chain and manufacturing operations?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.8889,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_006",
+          "company": "AAPL",
+          "category": "comparative",
+          "question": "What percentage growth in net sales did Apple experience between fiscal year 2023 and fiscal year 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.9167,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_007",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What does Apple's Item 1C describe regarding cybersecurity governance?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.95,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_008",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's total net sales for fiscal year 2023?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 0.9167,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_009",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What was Microsoft's total revenue for fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.25,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_010",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Server products and cloud services revenue increase, and what drove this growth?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_011",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "What was the growth in Microsoft 365 Commercial products and cloud services revenue?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9565,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_012",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What does Microsoft cite regarding responsible AI and reputation risks in its Item 1A?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9333,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_013",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What risk does Microsoft note regarding datacenter capacity?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.8571,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_014",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Dynamics products and cloud services revenue increase?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 1.0,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_015",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What role does LinkedIn play in Microsoft's business segments?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 1.0,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_016",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "How were all of Microsoft's share repurchases funded during the fiscal year?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_017",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What were Tesla's total revenues for the year ended December 31, 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.8,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_018",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "What were Tesla's total automotive revenues in 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.3333,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_019",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "How much energy storage capacity did Tesla deploy in 2025?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.875,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_020",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What are Tesla's two primary lithium-ion battery energy storage products?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.7619,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_021",
+          "company": "TSLA",
+          "category": "comparative",
+          "question": "What was Tesla's gross margin for total automotive in 2024 compared to 2023?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.8,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_022",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "In which U.S. states does Tesla currently maintain manufacturing facilities?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.96,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_023",
+          "company": "TSLA",
+          "category": "risk",
+          "question": "What critical risk does Tesla describe regarding lithium-ion battery cell supply?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.875,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_024",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What U.S. federal legislation does Tesla cite regarding energy storage system incentives and tax credits?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 1.0,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_025",
+          "company": "AAPL",
+          "category": "multi-hop",
+          "question": "Comparing Apple and Tesla in fiscal year 2024, what was each company's total revenue or net sales?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        }
+      ]
+    },
+    "Config C (Hybrid + HyDE + Reranker)": {
+      "config_name": "Config C (Hybrid + HyDE + Reranker)",
+      "aggregate_summary": {
+        "hit_at_5": 0.6,
+        "mrr": 0.43,
+        "token_recall": 0.7664
+      },
+      "latency_summary": {
+        "retrieval_ms": {
+          "mean_ms": 311.27,
+          "p50_ms": 20.38,
+          "p95_ms": 5081.69
+        },
+        "rerank_ms": {
+          "mean_ms": 1387.91,
+          "p50_ms": 1074.4,
+          "p95_ms": 7715.36
+        },
+        "total_ms": {
+          "mean_ms": 3903.23,
+          "p50_ms": 1929.77,
+          "p95_ms": 16603.48
+        },
+        "hyde_ms": {
+          "mean_ms": 2204.05,
+          "p50_ms": 891.07,
+          "p95_ms": 9537.51
+        },
+        "total_retrieval_ms": {
+          "mean_ms": 3903.23,
+          "p50_ms": 1929.77,
+          "p95_ms": 16603.48
+        }
+      },
+      "by_company": {
+        "AAPL": {
+          "count": 9,
+          "hit_at_5": 0.3333,
+          "mrr": 0.2037,
+          "token_recall": 0.6755
+        },
+        "MSFT": {
+          "count": 8,
+          "hit_at_5": 0.875,
+          "mrr": 0.6458,
+          "token_recall": 0.8746
+        },
+        "TSLA": {
+          "count": 8,
+          "hit_at_5": 0.625,
+          "mrr": 0.4688,
+          "token_recall": 0.7604
+        }
+      },
+      "by_category": {
+        "comparative": {
+          "count": 2,
+          "hit_at_5": 0.5,
+          "mrr": 0.125,
+          "token_recall": 0.65
+        },
+        "factual": {
+          "count": 11,
+          "hit_at_5": 0.6364,
+          "mrr": 0.4242,
+          "token_recall": 0.799
+        },
+        "multi-hop": {
+          "count": 1,
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5
+        },
+        "numeric": {
+          "count": 7,
+          "hit_at_5": 0.5714,
+          "mrr": 0.5,
+          "token_recall": 0.7537
+        },
+        "risk": {
+          "count": 4,
+          "hit_at_5": 0.75,
+          "mrr": 0.5833,
+          "token_recall": 0.8237
+        }
+      },
+      "test_cases": [
+        {
+          "id": "golden_001",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What was Apple's total net sales for fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_002",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's cash and cash equivalents balance as of September 28, 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_003",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What major global business characteristic does Apple note regarding sales outside the United States?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_004",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What primary customer groups does Apple identify in its business description?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 1.0,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_005",
+          "company": "AAPL",
+          "category": "risk",
+          "question": "What risks does Apple highlight regarding its global supply chain and manufacturing operations?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.6296,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_006",
+          "company": "AAPL",
+          "category": "comparative",
+          "question": "What percentage growth in net sales did Apple experience between fiscal year 2023 and fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_007",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What does Apple's Item 1C describe regarding cybersecurity governance?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.95,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_008",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's total net sales for fiscal year 2023?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_009",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What was Microsoft's total revenue for fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.25,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_010",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Server products and cloud services revenue increase, and what drove this growth?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_011",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "What was the growth in Microsoft 365 Commercial products and cloud services revenue?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9565,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_012",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What does Microsoft cite regarding responsible AI and reputation risks in its Item 1A?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9333,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_013",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What risk does Microsoft note regarding datacenter capacity?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.8571,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_014",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Dynamics products and cloud services revenue increase?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 1.0,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_015",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What role does LinkedIn play in Microsoft's business segments?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 1.0,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_016",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "How were all of Microsoft's share repurchases funded during the fiscal year?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_017",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What were Tesla's total revenues for the year ended December 31, 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.4667,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_018",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "What were Tesla's total automotive revenues in 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.4444,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_019",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "How much energy storage capacity did Tesla deploy in 2025?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.875,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_020",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What are Tesla's two primary lithium-ion battery energy storage products?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.7619,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_021",
+          "company": "TSLA",
+          "category": "comparative",
+          "question": "What was Tesla's gross margin for total automotive in 2024 compared to 2023?",
+          "hit_at_5": 1.0,
+          "mrr": 0.25,
+          "token_recall": 0.8,
+          "match_rank": 4,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_022",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "In which U.S. states does Tesla currently maintain manufacturing facilities?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.96,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_023",
+          "company": "TSLA",
+          "category": "risk",
+          "question": "What critical risk does Tesla describe regarding lithium-ion battery cell supply?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.875,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_024",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What U.S. federal legislation does Tesla cite regarding energy storage system incentives and tax credits?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.9,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_025",
+          "company": "AAPL",
+          "category": "multi-hop",
+          "question": "Comparing Apple and Tesla in fiscal year 2024, what was each company's total revenue or net sales?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        }
+      ]
+    },
+    "Config D (Hybrid + Multi-Query + Reranker)": {
+      "config_name": "Config D (Hybrid + Multi-Query + Reranker)",
+      "aggregate_summary": {
+        "hit_at_5": 0.8,
+        "mrr": 0.474,
+        "token_recall": 0.8175
+      },
+      "latency_summary": {
+        "retrieval_ms": {
+          "mean_ms": 0.0,
+          "p50_ms": 0.0,
+          "p95_ms": 0.0
+        },
+        "rerank_ms": {
+          "mean_ms": 1774.8,
+          "p50_ms": 1391.95,
+          "p95_ms": 8051.49
+        },
+        "total_ms": {
+          "mean_ms": 5021.4,
+          "p50_ms": 3941.76,
+          "p95_ms": 18160.57
+        },
+        "multi_query_retrieval_ms": {
+          "mean_ms": 3246.6,
+          "p50_ms": 2568.69,
+          "p95_ms": 10194.29
+        },
+        "total_retrieval_ms": {
+          "mean_ms": 5021.4,
+          "p50_ms": 3941.76,
+          "p95_ms": 18160.57
+        }
+      },
+      "by_company": {
+        "AAPL": {
+          "count": 9,
+          "hit_at_5": 0.6667,
+          "mrr": 0.2759,
+          "token_recall": 0.777
+        },
+        "MSFT": {
+          "count": 8,
+          "hit_at_5": 0.875,
+          "mrr": 0.6458,
+          "token_recall": 0.8746
+        },
+        "TSLA": {
+          "count": 8,
+          "hit_at_5": 0.875,
+          "mrr": 0.525,
+          "token_recall": 0.8059
+        }
+      },
+      "by_category": {
+        "comparative": {
+          "count": 2,
+          "hit_at_5": 1.0,
+          "mrr": 0.2917,
+          "token_recall": 0.8583
+        },
+        "factual": {
+          "count": 11,
+          "hit_at_5": 0.8182,
+          "mrr": 0.453,
+          "token_recall": 0.8335
+        },
+        "multi-hop": {
+          "count": 1,
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5
+        },
+        "numeric": {
+          "count": 7,
+          "hit_at_5": 0.7143,
+          "mrr": 0.5286,
+          "token_recall": 0.7855
+        },
+        "risk": {
+          "count": 4,
+          "hit_at_5": 1.0,
+          "mrr": 0.6458,
+          "token_recall": 0.8886
+        }
+      },
+      "test_cases": [
+        {
+          "id": "golden_001",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What was Apple's total net sales for fiscal year 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 0.9167,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_002",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's cash and cash equivalents balance as of September 28, 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.375,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_003",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What major global business characteristic does Apple note regarding sales outside the United States?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_004",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What primary customer groups does Apple identify in its business description?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5294,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_005",
+          "company": "AAPL",
+          "category": "risk",
+          "question": "What risks does Apple highlight regarding its global supply chain and manufacturing operations?",
+          "hit_at_5": 1.0,
+          "mrr": 0.25,
+          "token_recall": 0.8889,
+          "match_rank": 4,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_006",
+          "company": "AAPL",
+          "category": "comparative",
+          "question": "What percentage growth in net sales did Apple experience between fiscal year 2023 and fiscal year 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.9167,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_007",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What does Apple's Item 1C describe regarding cybersecurity governance?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.95,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_008",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's total net sales for fiscal year 2023?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 0.9167,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_009",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What was Microsoft's total revenue for fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.25,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_010",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Server products and cloud services revenue increase, and what drove this growth?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_011",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "What was the growth in Microsoft 365 Commercial products and cloud services revenue?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9565,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_012",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What does Microsoft cite regarding responsible AI and reputation risks in its Item 1A?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9333,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_013",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What risk does Microsoft note regarding datacenter capacity?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.8571,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_014",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Dynamics products and cloud services revenue increase?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 1.0,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_015",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What role does LinkedIn play in Microsoft's business segments?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 1.0,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_016",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "How were all of Microsoft's share repurchases funded during the fiscal year?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_017",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What were Tesla's total revenues for the year ended December 31, 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.25,
+          "token_recall": 0.8,
+          "match_rank": 4,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_018",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "What were Tesla's total automotive revenues in 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.3333,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_019",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "How much energy storage capacity did Tesla deploy in 2025?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9167,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_020",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What are Tesla's two primary lithium-ion battery energy storage products?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.7619,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_021",
+          "company": "TSLA",
+          "category": "comparative",
+          "question": "What was Tesla's gross margin for total automotive in 2024 compared to 2023?",
+          "hit_at_5": 1.0,
+          "mrr": 0.25,
+          "token_recall": 0.8,
+          "match_rank": 4,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_022",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "In which U.S. states does Tesla currently maintain manufacturing facilities?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.96,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_023",
+          "company": "TSLA",
+          "category": "risk",
+          "question": "What critical risk does Tesla describe regarding lithium-ion battery cell supply?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.875,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_024",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What U.S. federal legislation does Tesla cite regarding energy storage system incentives and tax credits?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 1.0,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_025",
+          "company": "AAPL",
+          "category": "multi-hop",
+          "question": "Comparing Apple and Tesla in fiscal year 2024, what was each company's total revenue or net sales?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        }
+      ]
+    },
+    "Config E (Full Stack: Multi-Query + HyDE + Reranker)": {
+      "config_name": "Config E (Full Stack: Multi-Query + HyDE + Reranker)",
+      "aggregate_summary": {
+        "hit_at_5": 0.8,
+        "mrr": 0.474,
+        "token_recall": 0.8202
+      },
+      "latency_summary": {
+        "retrieval_ms": {
+          "mean_ms": 0.0,
+          "p50_ms": 0.0,
+          "p95_ms": 0.0
+        },
+        "rerank_ms": {
+          "mean_ms": 1912.23,
+          "p50_ms": 1525.26,
+          "p95_ms": 8515.43
+        },
+        "total_ms": {
+          "mean_ms": 4929.93,
+          "p50_ms": 4090.34,
+          "p95_ms": 19115.83
+        },
+        "multi_query_retrieval_ms": {
+          "mean_ms": 3017.69,
+          "p50_ms": 2563.58,
+          "p95_ms": 10759.27
+        },
+        "total_retrieval_ms": {
+          "mean_ms": 4929.93,
+          "p50_ms": 4090.34,
+          "p95_ms": 19115.83
+        }
+      },
+      "by_company": {
+        "AAPL": {
+          "count": 9,
+          "hit_at_5": 0.6667,
+          "mrr": 0.2759,
+          "token_recall": 0.777
+        },
+        "MSFT": {
+          "count": 8,
+          "hit_at_5": 0.875,
+          "mrr": 0.6458,
+          "token_recall": 0.883
+        },
+        "TSLA": {
+          "count": 8,
+          "hit_at_5": 0.875,
+          "mrr": 0.525,
+          "token_recall": 0.8059
+        }
+      },
+      "by_category": {
+        "comparative": {
+          "count": 2,
+          "hit_at_5": 1.0,
+          "mrr": 0.2917,
+          "token_recall": 0.8583
+        },
+        "factual": {
+          "count": 11,
+          "hit_at_5": 0.8182,
+          "mrr": 0.453,
+          "token_recall": 0.8335
+        },
+        "multi-hop": {
+          "count": 1,
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5
+        },
+        "numeric": {
+          "count": 7,
+          "hit_at_5": 0.7143,
+          "mrr": 0.5286,
+          "token_recall": 0.7855
+        },
+        "risk": {
+          "count": 4,
+          "hit_at_5": 1.0,
+          "mrr": 0.6458,
+          "token_recall": 0.9052
+        }
+      },
+      "test_cases": [
+        {
+          "id": "golden_001",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What was Apple's total net sales for fiscal year 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 0.9167,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_002",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's cash and cash equivalents balance as of September 28, 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.375,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_003",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What major global business characteristic does Apple note regarding sales outside the United States?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_004",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What primary customer groups does Apple identify in its business description?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5294,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_005",
+          "company": "AAPL",
+          "category": "risk",
+          "question": "What risks does Apple highlight regarding its global supply chain and manufacturing operations?",
+          "hit_at_5": 1.0,
+          "mrr": 0.25,
+          "token_recall": 0.8889,
+          "match_rank": 4,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_006",
+          "company": "AAPL",
+          "category": "comparative",
+          "question": "What percentage growth in net sales did Apple experience between fiscal year 2023 and fiscal year 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.9167,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_007",
+          "company": "AAPL",
+          "category": "factual",
+          "question": "What does Apple's Item 1C describe regarding cybersecurity governance?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.95,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_008",
+          "company": "AAPL",
+          "category": "numeric",
+          "question": "What was Apple's total net sales for fiscal year 2023?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 0.9167,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_009",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What was Microsoft's total revenue for fiscal year 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.25,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_010",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Server products and cloud services revenue increase, and what drove this growth?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_011",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "What was the growth in Microsoft 365 Commercial products and cloud services revenue?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9565,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_012",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What does Microsoft cite regarding responsible AI and reputation risks in its Item 1A?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_013",
+          "company": "MSFT",
+          "category": "risk",
+          "question": "What risk does Microsoft note regarding datacenter capacity?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 0.8571,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_014",
+          "company": "MSFT",
+          "category": "numeric",
+          "question": "By how much did Microsoft's Dynamics products and cloud services revenue increase?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 1.0,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_015",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "What role does LinkedIn play in Microsoft's business segments?",
+          "hit_at_5": 1.0,
+          "mrr": 0.3333333333333333,
+          "token_recall": 1.0,
+          "match_rank": 3,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_016",
+          "company": "MSFT",
+          "category": "factual",
+          "question": "How were all of Microsoft's share repurchases funded during the fiscal year?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 1.0,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_017",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What were Tesla's total revenues for the year ended December 31, 2024?",
+          "hit_at_5": 1.0,
+          "mrr": 0.25,
+          "token_recall": 0.8,
+          "match_rank": 4,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_018",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "What were Tesla's total automotive revenues in 2024?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.3333,
+          "match_rank": 0,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_019",
+          "company": "TSLA",
+          "category": "numeric",
+          "question": "How much energy storage capacity did Tesla deploy in 2025?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.9167,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_020",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What are Tesla's two primary lithium-ion battery energy storage products?",
+          "hit_at_5": 1.0,
+          "mrr": 0.5,
+          "token_recall": 0.7619,
+          "match_rank": 2,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_021",
+          "company": "TSLA",
+          "category": "comparative",
+          "question": "What was Tesla's gross margin for total automotive in 2024 compared to 2023?",
+          "hit_at_5": 1.0,
+          "mrr": 0.25,
+          "token_recall": 0.8,
+          "match_rank": 4,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_022",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "In which U.S. states does Tesla currently maintain manufacturing facilities?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.96,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_023",
+          "company": "TSLA",
+          "category": "risk",
+          "question": "What critical risk does Tesla describe regarding lithium-ion battery cell supply?",
+          "hit_at_5": 1.0,
+          "mrr": 1.0,
+          "token_recall": 0.875,
+          "match_rank": 1,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_024",
+          "company": "TSLA",
+          "category": "factual",
+          "question": "What U.S. federal legislation does Tesla cite regarding energy storage system incentives and tax credits?",
+          "hit_at_5": 1.0,
+          "mrr": 0.2,
+          "token_recall": 1.0,
+          "match_rank": 5,
+          "num_returned": 5
+        },
+        {
+          "id": "golden_025",
+          "company": "AAPL",
+          "category": "multi-hop",
+          "question": "Comparing Apple and Tesla in fiscal year 2024, what was each company's total revenue or net sales?",
+          "hit_at_5": 0.0,
+          "mrr": 0.0,
+          "token_recall": 0.5,
+          "match_rank": 0,
+          "num_returned": 5
+        }
+      ]
+    }
+  }
+}
