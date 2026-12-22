@@ -101,6 +101,24 @@ RERANKER_BATCH_SIZE = int(os.getenv("RERANKER_BATCH_SIZE", "16"))
 MULTI_QUERY_COUNT = int(os.getenv("MULTI_QUERY_COUNT", "3"))
 HYDE_MAX_TOKENS = int(os.getenv("HYDE_MAX_TOKENS", "256"))
 
+# Phase 5: Agentic RAG Configuration (CRAG / Self-RAG / Multi-Hop)
+AGENT_MAX_RETRIES = int(os.getenv("AGENT_MAX_RETRIES", "2"))
+AGENT_MIN_RELEVANT_DOCS = int(os.getenv("AGENT_MIN_RELEVANT_DOCS", "1"))
+AGENT_DOC_RELEVANCE_RATIO = float(os.getenv("AGENT_DOC_RELEVANCE_RATIO", "0.40"))
+AGENT_TOP_K_PER_HOP = int(os.getenv("AGENT_TOP_K_PER_HOP", "5"))
+TAVILY_MAX_RESULTS = int(os.getenv("TAVILY_MAX_RESULTS", "3"))
+ENABLE_WEB_SEARCH_FALLBACK = os.getenv("ENABLE_WEB_SEARCH_FALLBACK", "true").lower() == "true"
+
+# Phase 6: Multi-Tenant Safety & Guardrails Configuration
+ALLOWED_COMPANIES = list(TARGET_COMPANIES.keys())
+SCOPE_ADHERENCE_THRESHOLD = 0.90     # GUARDRAIL
+PII_DETECTION_THRESHOLD = 1.00       # Zero-tolerance GATE
+TOXICITY_THRESHOLD = 0.00            # Zero-tolerance GATE
+ENABLE_PII_REDACTION = os.getenv("ENABLE_PII_REDACTION", "true").lower() == "true"
+ENABLE_SCOPE_GUARD = os.getenv("ENABLE_SCOPE_GUARD", "true").lower() == "true"
+ENABLE_TOXICITY_GUARD = os.getenv("ENABLE_TOXICITY_GUARD", "true").lower() == "true"
+PRESIDIO_SPACY_MODEL = os.getenv("PRESIDIO_SPACY_MODEL", "en_core_web_sm")
+
 # Evaluation Metric Thresholds (DeepEval)
 FAITHFULNESS_THRESHOLD = 0.70
 ANSWER_RELEVANCY_THRESHOLD = 0.70

@@ -91,13 +91,21 @@ class RAGGenerator:
         self,
         question: str,
         retrieved_context: List[Union[SearchResult, Dict[str, Any], str]],
+        feedback: str = "",
     ) -> Dict[str, Any]:
         """Generate an answer to question given retrieved context."""
         context_str = self.format_context(retrieved_context)
 
         system_prompt = self.prompt_config.get("system", "").strip()
         human_template = self.prompt_config.get("human", "").strip()
-        user_message = human_template.format(context=context_str, question=question)
+        format_kwargs: Dict[str, str] = {"context": context_str, "question": question}
+        if "{feedback_section}" in human_template:
+            format_kwargs["feedback_section"] = (
+                f"\nCorrective Feedback (address this carefully):\n{feedback.strip()}\n"
+                if feedback and feedback.strip()
+                else ""
+            )
+        user_message = human_template.format(**format_kwargs)
 
         # Call Groq if API key exists
         if self.api_key:
