@@ -29,6 +29,7 @@ from src import logger
 from src.agents.graph_state import RAGState
 from src.generation.generator import RAGGenerator
 from src.retrieval.base_retriever import BaseRetriever, SearchResult
+from src.retrieval.hybrid_retriever import reciprocal_rank_fusion
 
 STOPWORDS = {
     "what", "when", "where", "which", "whose", "whom", "were", "does", "have",
@@ -165,6 +166,7 @@ class AgentNodes:
         relevance_ratio: float = AGENT_DOC_RELEVANCE_RATIO,
         tavily_max_results: int = TAVILY_MAX_RESULTS,
         use_llm_graders: bool = True,
+        use_table_routing: bool = False,
     ):
         self.retriever = retriever
         self.reranker = reranker
@@ -180,6 +182,7 @@ class AgentNodes:
         self.relevance_ratio = relevance_ratio
         self.tavily_max_results = tavily_max_results
         self.use_llm_graders = use_llm_graders
+        self.use_table_routing = use_table_routing
 
     def _call_llm_json(
         self,
@@ -241,8 +244,34 @@ class AgentNodes:
         else:
             final_results = candidates[: self.top_k]
 
+        # Dual-stream table RRF so CRAG uses the exact same table-aware retrieval
+        # as RAGPipeline.retrieve() for single-hop quantitative queries.
+        used_table_rrf = False
+        if self.use_table_routing:
+            from src.agents.multi_hop import is_tabular_metric_query
+
+            if is_tabular_metric_query(query):
+                table_filter = dict(filter_meta or {})
+                table_filter["chunk_type"] = "table"
+                table_hits = self.retriever.retrieve(
+                    query=query,
+                    top_k=self.top_k,
+                    filter_metadata=table_filter,
+                )
+                if table_hits:
+                    norm_table = [
+                        h if isinstance(h, SearchResult) else SearchResult(**_doc_to_dict(h))
+                        for h in table_hits
+                    ]
+                    norm_final = [
+                        h if isinstance(h, SearchResult) else SearchResult(**_doc_to_dict(h))
+                        for h in final_results
+                    ]
+                    final_results = reciprocal_rank_fusion([norm_table, norm_final], k=60)[: self.top_k]
+                    used_table_rrf = True
+
         docs = [_doc_to_dict(r) for r in final_results]
-        step_msg = f"retrieve(query='{query[:60]}', filter={company_filter}, docs={len(docs)})"
+        step_msg = f"retrieve(query='{query[:60]}', filter={company_filter}, table_rrf={used_table_rrf}, docs={len(docs)})"
         logger.debug(step_msg)
         return {
             "documents": docs,

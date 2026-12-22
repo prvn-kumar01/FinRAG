@@ -160,6 +160,7 @@ class CRAGWorkflow:
         use_reranker: bool = True,
         max_retries: int = AGENT_MAX_RETRIES,
         use_llm_graders: bool = True,
+        use_table_routing: bool = False,
         api_key: Optional[str] = None,
         tavily_api_key: Optional[str] = None,
     ):
@@ -176,6 +177,7 @@ class CRAGWorkflow:
             use_reranker=use_reranker,
             enable_web_search=enable_web_search,
             use_llm_graders=use_llm_graders,
+            use_table_routing=use_table_routing,
             api_key=api_key,
             tavily_api_key=tavily_api_key,
         )
