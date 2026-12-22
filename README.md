@@ -5,7 +5,7 @@
 [![Evaluation](https://img.shields.io/badge/Eval-DeepEval%20%7C%20CI--Gated-green.svg)]()
 [![Vector Store](https://img.shields.io/badge/VectorDB-ChromaDB-purple.svg)]()
 [![Reranker](https://img.shields.io/badge/Reranker-Cross--Encoder%20ms--marco-red.svg)]()
-[![Tests](https://img.shields.io/badge/tests-55%20passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-66%20passed-brightgreen.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An enterprise-grade, multi-stage Retrieval-Augmented Generation (RAG) system engineered specifically for SEC 10-K and 10-Q financial filings (Apple, Microsoft, Tesla). 
@@ -39,6 +39,18 @@ Every architectural component in this system is justified by empirical benchmark
 
 - **Retrieval-Grading Accuracy** (20 balanced labeled pairs): **95.0% Acc | 1.0000 P | 0.9000 R | 0.9474 F1**.
 - **Phase 6 Safety Gates** (`v4_safety_golden.json`, `presidio:en_core_web_sm`): **`PASS`** — `company_isolation` **1.0000** (`GATE`), `scope_adherence` **1.0000** (`GUARDRAIL`), `pii_detection` **1.0000** (`GATE`, 0/25 clean SEC FP), `toxicity` **0.0000** (`GATE`, 0/25 clean SEC FP).
+
+### Unified Full Pipeline Ablation — Phase 7 / MVP-2 (`results/comparison_table.md`)
+
+| Preset | Index | All-Hops (45) | Seg Cov (45) | Single (24) | Multi (21) | MRR | P50 ms | Est. Cost/Query* |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `naive_baseline` | `v1_naive` | 40.0% | 43.7% | 75.0% *(top-10)* | 0.0% | 0.2502 | 14.6 | $0.00143 |
+| `hybrid` | `v2_hybrid` | 44.4% | 53.0% | 79.2% *(top-10)* | 4.8% | 0.3299 | 19.5 | $0.00179 |
+| `hybrid_rerank` | `v2_hybrid` | 42.2% | 48.9% | 75.0% *(top-5)* | 4.8% | 0.3086 | 1,229.1 | $0.00106 |
+| `agentic` | `v3_table_fixed` | 64.4% | 75.6% | 70.8% *(top-5)* | 57.1% | 0.5539 | 967.3 | $0.00166 |
+| **`full_pipeline`** | **`v3_table_fixed`** | **75.6%** | **86.7%** | **91.7%** *(top-5)* | **57.1%** | **0.6002** | **916.5** | **$0.00169** |
+
+> *Indicative API pricing (`$0.59/1M` input, `$0.79/1M` output, 120 output tokens); Groq free-tier usage is `$0` out-of-pocket. **CI Suite (`evals.harness.run_suite`)**: **`PASS` (exit 0)** across all 12 registered `GATE`/`GUARDRAIL`/`INFO` metrics.*
 
 ---
 
@@ -234,7 +246,7 @@ SEC_USER_AGENT="FinRAGResearch user@organization.com"
 
 ### 3. Run the Automated Test Suite
 
-Verify system integrity across all 55 unit and integration tests (offline-safe via `tests/conftest.py`):
+Verify system integrity across all 66 unit and integration tests (offline-safe via `tests/conftest.py`):
 
 ```bash
 pytest -v
@@ -283,6 +295,30 @@ print(f"Latency: {result.latency_ms:.2f} ms")
 
 ---
 
+## 🌐 FastAPI Server & Docker (Phase 9 / MVP-3)
+
+```bash
+# Run locally
+uvicorn api.main:app --host 0.0.0.0 --port 8000
+
+# Or via Docker Compose
+docker compose up --build
+```
+
+Key endpoints:
+- `GET /health` — service status, index readiness, allowed tenants
+- `POST /api/v1/query` — `{"question": "...", "company": "AAPL", "preset": "full_pipeline"}`
+- `GET /api/v1/eval/latest` — latest CI evaluation report
+- `POST /api/v1/eval/run` — `{"mode": "safety_only" | "fast" | "full"}`
+
+CI Regression Suite:
+```bash
+python -m evals.harness.run_suite                 # Full 45-case + safety gates
+python -m evals.harness.run_suite --safety-only   # PR CI mode (no vectorstores needed)
+```
+
+---
+
 ## 📈 Engineering Roadmap & Development Phases
 
 - [x] **Phase 0**: Project scaffolding, Pydantic v2 configuration, and logging architecture.
@@ -292,9 +328,9 @@ print(f"Latency: {result.latency_ms:.2f} ms")
 - [x] **Phase 4**: Query transformation (HyDE, Multi-Query) and Cross-Encoder reranking (**MVP-1 Checkpoint: 80% Hit@5**).
 - [x] **Phase 5**: Agentic RAG — LangGraph state machine with Corrective RAG (CRAG), Self-RAG reflection, and Multi-Hop decomposition (`results/phase5_agentic_report.md`, `v3_table_fixed` index).
 - [x] **Phase 6**: Multi-Tenant Security — Strict company-isolation metadata filtering, PII redaction (Presidio `en_core_web_sm`), toxicity screen, and out-of-scope/injection guardrails (`PASS` in `results/phase6_safety_report.md`).
-- [ ] **Phase 7**: Full Pipeline Integration & End-to-End DeepEval benchmarking (**MVP-2 Checkpoint**).
-- [ ] **Phase 8**: Production Operations — Latency percentiles, cost-per-query tracking, and automated GitHub Actions CI regression gates.
-- [ ] **Phase 9**: Production API — FastAPI service, Docker containerization, and interactive dashboard (**MVP-3 Checkpoint**).
+- [x] **Phase 7**: Full Pipeline Integration & End-to-End Ablation — unified `RAGPipeline`, dual-stream table RRF, and `results/comparison_table.md` (**MVP-2 Checkpoint: 75.6% All-Hops / 91.7% Single-Hop / 57.1% Multi-Hop**).
+- [x] **Phase 8**: Production Operations — `LatencyTracker`, `CostTracker`, `ErrorTracker`, `METRIC_REGISTRY`, `2σ` noise floor, `run_suite.py` (`PASS`/`REVIEW`/`BLOCK`), and `.github/workflows/eval_gate.yml`.
+- [x] **Phase 9**: Production API & Deployment — FastAPI service (`api/`), `docker-compose.yml`, stage-by-stage write-up, and test suite (**MVP-3 Checkpoint: 66/66 passing, CI `PASS`**).
 
 ---
 
