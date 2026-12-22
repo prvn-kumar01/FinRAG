@@ -152,3 +152,26 @@ class TestTableAwareChunker:
         text_chunks = [c for c in chunks if c.metadata.get("chunk_type") == "text"]
         assert len(text_chunks) >= 1
         assert text_chunks[0].metadata["has_table"] is False
+
+    def test_table_metadata_header_and_unrelated_prose_filter(self):
+        chunker = TableAwareChunker()
+        table_block = (
+            "[TABLE: table_22]\n"
+            "| Year Ended June 30, | 2026 | 2025 | 2024 |\n"
+            "| --- | --- | --- | --- |\n"
+            "| Total revenue | 331,839 | 281,724 | 245,122 |\n"
+            "| Operating income | 155,237 | 128,528 | 109,433 |\n"
+            "| Net income | $133,749 | $101,832 | $88,136 |\n"
+            "[/TABLE]"
+        )
+        header = chunker._build_table_metadata_header("MSFT", "10-K", "Item 8", table_block)
+        assert "Company: MSFT" in header
+        assert "2026" in header and "2024" in header
+        assert "Total revenue" in header
+        assert "Operating income" in header
+        assert "Net income" in header
+
+        unrelated = "Deloitte & Touche LLP and the internal auditors have full access to the Audit Committee."
+        assert chunker._extract_relevant_lead_in(unrelated) == ""
+        caption = "The following table shows net sales by reportable segment (dollars in millions):"
+        assert chunker._extract_relevant_lead_in(caption) == caption

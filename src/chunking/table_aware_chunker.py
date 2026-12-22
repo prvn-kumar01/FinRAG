@@ -65,7 +65,91 @@ class TableAwareChunker(BaseChunker):
         prefix_sentences = sentences[-n_sentences:] if len(sentences) >= n_sentences else sentences
         return " ".join(prefix_sentences).strip()
 
-    def _split_around_tables(self, text: str) -> List[Dict[str, Any]]:
+    @staticmethod
+    def _extract_relevant_lead_in(text_before: str) -> str:
+        """Keep only the immediate preceding line/sentence when it looks like a table caption or lead-in."""
+        if not text_before or not text_before.strip():
+            return ""
+
+        lines = [ln.strip() for ln in text_before.strip().splitlines() if ln.strip()]
+        last_line = lines[-1] if lines else ""
+        lead_in_cues = (
+            "following table",
+            "table summarizes",
+            "table shows",
+            "table presents",
+            "as follows",
+            "in millions",
+            "in billions",
+            "dollars in",
+            "statements of",
+            "balance sheet",
+            "income statement",
+        )
+        last_lower = last_line.lower()
+        if any(cue in last_lower for cue in lead_in_cues):
+            return last_line[-240:]
+        # Keep short headings (e.g., "Gross Margin", "INCOME STATEMENTS") and drop unrelated narrative paragraphs
+        if 0 < len(last_line) <= 80 and not last_line.endswith("."):
+            return last_line
+        return ""
+
+    @staticmethod
+    def _build_table_metadata_header(
+        company: str,
+        filing_type: str,
+        sec_title: str,
+        table_block: str,
+        max_row_labels: int = 24,
+    ) -> str:
+        """Build a concise structured summary directly from the table's own headers and row labels."""
+        lines = [ln.strip() for ln in table_block.splitlines() if ln.strip().startswith("|")]
+        if not lines:
+            return f"[Table Summary] Company: {company} | Filing: {filing_type} | Section: {sec_title}"
+
+        columns: List[str] = []
+        row_labels: List[str] = []
+        seen_labels: set[str] = set()
+
+        for row_idx, line in enumerate(lines):
+            cells = [re.sub(r"\s+", " ", c).strip() for c in line.strip("|").split("|")]
+            non_empty = [c for c in cells if c and not re.fullmatch(r"[:\-\s]+", c)]
+            if not non_empty:
+                continue
+
+            # Capture fiscal years / column headers from the first 3 non-separator rows
+            if row_idx < 4:
+                for cell in non_empty:
+                    if re.search(r"\b(?:19|20)\d{2}\b", cell) and cell not in columns and len(cell) <= 32:
+                        columns.append(cell)
+
+            label = cells[0].strip(" :;.,") if cells else ""
+            if (
+                label
+                and not re.fullmatch(r"[:\-\s]+", label)
+                and not re.fullmatch(r"[\$\(\)\d,\.%—–]+", label)
+                and len(label) <= 60
+                and label.lower() not in seen_labels
+            ):
+                seen_labels.add(label.lower())
+                row_labels.append(label)
+                if len(row_labels) >= max_row_labels:
+                    break
+
+        parts = [f"Company: {company}", f"Filing: {filing_type}", f"Section: {sec_title}"]
+        if columns:
+            parts.append(f"Columns: {', '.join(columns[:6])}")
+        if row_labels:
+            parts.append(f"Line Items: {', '.join(row_labels)}")
+        return "[Table Summary] " + " | ".join(parts)
+
+    def _split_around_tables(
+        self,
+        text: str,
+        company: str = "UNKNOWN",
+        filing_type: str = "10-K",
+        sec_title: str = "General",
+    ) -> List[Dict[str, Any]]:
         """Split text into regions: table blocks and non-table text blocks.
 
         Returns list of dicts: {"type": "table"|"text", "content": str, "table_id": str|None}
@@ -83,26 +167,27 @@ class TableAwareChunker(BaseChunker):
             # Text before this table
             before_text = text[prev_end : match.start()].strip()
 
-            # Extract context prefix for the table
-            context_prefix = self._extract_context_prefix(
-                before_text, self.context_prefix_sentences
-            )
-
-            # Add non-table text region (without the prefix sentences that will be attached to table)
+            # Add non-table text region
             if before_text:
                 regions.append(
                     {"type": "text", "content": before_text, "table_id": None}
                 )
 
-            # Add table region with context prefix
-            table_id = match.group(1)  # e.g., "table_0"
-            table_content = match.group(0)  # Full [TABLE:...]...[/TABLE] block
+            # Build structured table summary + relevant caption/lead-in only (no unrelated prose)
+            table_id = match.group(1)
+            table_content = match.group(0)
+            summary_header = self._build_table_metadata_header(
+                company=company,
+                filing_type=filing_type,
+                sec_title=sec_title,
+                table_block=table_content,
+            )
+            lead_in = self._extract_relevant_lead_in(before_text)
 
-            # Prepend context to table for better retrieval
-            if context_prefix:
-                table_with_context = f"{context_prefix}\n\n{table_content}"
-            else:
-                table_with_context = table_content
+            prefix_parts = [summary_header]
+            if lead_in:
+                prefix_parts.append(lead_in)
+            table_with_context = "\n".join(prefix_parts) + f"\n\n{table_content}"
 
             regions.append(
                 {
@@ -150,7 +235,12 @@ class TableAwareChunker(BaseChunker):
                 continue
 
             # Split section into table and text regions
-            regions = self._split_around_tables(sec_content)
+            regions = self._split_around_tables(
+                sec_content,
+                company=company,
+                filing_type=filing_type,
+                sec_title=sec_title,
+            )
             sec_offset = 0
 
             for region in regions:

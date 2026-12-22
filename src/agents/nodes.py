@@ -495,6 +495,7 @@ class AgentNodes:
             logger.debug(step_msg)
             return {
                 "search_used": False,
+                "web_search_attempted": True,
                 "steps": [step_msg],
             }
 
@@ -541,12 +542,14 @@ class AgentNodes:
                 "graded_documents": existing_graded + web_docs,
                 "documents": existing_all + web_docs,
                 "search_used": len(web_docs) > 0,
+                "web_search_attempted": True,
                 "steps": [step_msg],
             }
         except Exception as e:
             logger.warning(f"Tavily web search failed ({e}). Continuing without web snippets.")
             return {
                 "search_used": False,
+                "web_search_attempted": True,
                 "steps": [f"web_search(error={type(e).__name__})"],
             }
 

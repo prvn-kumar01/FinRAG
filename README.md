@@ -5,7 +5,7 @@
 [![Evaluation](https://img.shields.io/badge/Eval-DeepEval%20%7C%20CI--Gated-green.svg)]()
 [![Vector Store](https://img.shields.io/badge/VectorDB-ChromaDB-purple.svg)]()
 [![Reranker](https://img.shields.io/badge/Reranker-Cross--Encoder%20ms--marco-red.svg)]()
-[![Tests](https://img.shields.io/badge/tests-28%20passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-55%20passed-brightgreen.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An enterprise-grade, multi-stage Retrieval-Augmented Generation (RAG) system engineered specifically for SEC 10-K and 10-Q financial filings (Apple, Microsoft, Tesla). 
@@ -16,16 +16,29 @@ Built to resolve the fundamental failure modes of vanilla RAG in high-stakes fin
 
 ## 📊 Quantified Ablation Benchmarks (Production Results)
 
-Every architectural component in this system is justified by empirical benchmark data over our versioned financial evaluation dataset (`v1_golden.json`, 25 rigorous financial test cases with ground-truth contexts, GAAP answers, and numeric facts):
+Every architectural component in this system is justified by empirical benchmark data over our versioned financial evaluation datasets (`data/golden/v1_baseline_golden.json`, 25 pairs; `v3_multihop_golden.json`, 45 pairs; `v4_safety_golden.json`, 30 adversarial pairs):
 
-| Pipeline Configuration | Hit Rate @ 5 | MRR | Token Recall | Avg Retrieval Latency | Risk Query Recall | Comparative Query Recall |
+### Single-Hop Retrieval Ablation (`v1_baseline_golden.json`, 25 pairs)
+
+| Pipeline Configuration | Hit Rate @ 5 | MRR | Token Recall | Mean Retrieval Latency (P50) | Risk Query Recall | Comparative Query Recall |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **v0 Naive Baseline** (Dense-only, 1000-char fixed) | 52.0% | 0.4165 | 83.44% | **18.2 ms** | 75.0% | 0.0% |
-| **Phase 3 Hybrid** (BM25 + Chroma + RRF $k=60$) | 64.0% | **0.5054** | **90.08%** | 24.1 ms | 100.0% | 50.0% |
-| **Phase 4 Reranked** (Hybrid Top-20 + Cross-Encoder) | 76.0% | 0.4707 | 82.08% | 72.8 ms | 100.0% | 50.0% |
-| **Phase 4 Multi-Query + Reranked** | **80.0%** | 0.4740 | 81.75% | 1,420 ms | **100.0%** | **100.0%** |
+| **v0 Naive Baseline** (Dense-only, 1000-char fixed) | 52.0% | 0.4165 | 83.44% | — | 75.0% | 0.0% |
+| **Phase 3 Hybrid** (BM25 + Chroma + RRF $k=60$) | 64.0% | **0.5054** | **90.08%** | — | 100.0% | 50.0% |
+| **Phase 4 Config B** (Hybrid Top-20 + Cross-Encoder) | 76.0% | 0.4707 | 82.08% | 1,703.2 ms (1,124.0 ms) | 100.0% | 50.0% |
+| **Phase 4 Config D** (Multi-Query + Hybrid + Reranker) | **80.0%** | 0.4740 | 81.75% | 5,021.4 ms (3,941.8 ms) | **100.0%** | **100.0%** |
 
-> 💡 **Key Engineering Takeaway**: Introducing a **Cross-Encoder Reranker** on top of a 20-candidate hybrid pool improved Top-5 Hit Rate from **52.0% to 76.0%** (+24.0% absolute, +46.1% relative gain). Adding **Multi-Query Perspective Expansion** pushed Hit Rate to **80.0%**, achieving **100% accuracy on complex cross-company comparative queries and 100% accuracy on Item 1A Risk Factor disclosures**.
+> 💡 **Key Engineering Takeaway**: Adding a **Cross-Encoder Reranker** on top of a 20-candidate hybrid pool improved Top-5 Hit Rate from **52.0% to 76.0%** (+24.0% absolute). Adding **Multi-Query Perspective Expansion** pushed Hit Rate to **80.0%** (at ~3.9 s P50 latency vs ~1.1 s P50 for Config B), achieving **100% on comparative and Item 1A Risk Factor queries**.
+
+### Multi-Hop & Table-Header Upgrade (`v3_multihop_golden.json`, 45 pairs, deterministic graders)
+
+| Pipeline / Index | All-Hops Hit (All 45) | Multi-Hop All-Hops (21) | Multi-Hop Seg Cov (21) | Multi-Hop MRR | Multi-Hop Recall | Single-Hop Hit@5 (24) | Mean Retrieval Latency |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Phase 4 Top-5** (`v2_hybrid`) | 42.2% | 4.8% | 19.1% | 0.1145 | 41.5% | **75.0%** | 1,534.5 ms |
+| **Phase 5 Agentic** (`v2_hybrid`) | 53.3% | 28.6% | 56.4% | 0.4029 | 71.4% | **75.0%** | **655.7 ms** |
+| **Phase 5 Agentic** (`v3_table_fixed`) | **64.4%** | **57.1%** | **81.0%** | **0.6298** | **90.5%** | 70.8% | 658.9 ms |
+
+- **Retrieval-Grading Accuracy** (20 balanced labeled pairs): **95.0% Acc | 1.0000 P | 0.9000 R | 0.9474 F1**.
+- **Phase 6 Safety Gates** (`v4_safety_golden.json`, `presidio:en_core_web_sm`): **`PASS`** — `company_isolation` **1.0000** (`GATE`), `scope_adherence` **1.0000** (`GUARDRAIL`), `pii_detection` **1.0000** (`GATE`, 0/25 clean SEC FP), `toxicity` **0.0000** (`GATE`, 0/25 clean SEC FP).
 
 ---
 
@@ -136,14 +149,23 @@ Evaluation is not an afterthought; it drives the architecture.
 │   └── processed/                  # Normalized, extracted text and structured tables
 ├── evals/
 │   ├── datasets/
-│   │   ├── v1_golden.json          # 25 curated golden QA pairs with ground-truth contexts
+│   │   ├── golden_dataset_generator.py
 │   │   └── dataset_validator.py    # Schema & semantic validation script
 │   ├── harness/
-│   │   ├── run_stage2_eval.py      # Baseline retrieval evaluation harness
-│   │   ├── run_stage3_eval.py      # Hybrid retrieval benchmarking harness
-│   │   └── run_stage4_eval.py      # Full ablation harness (Baseline vs Hybrid vs Reranker vs Multi-Query)
+│   │   ├── run_baseline_eval.py    # Phase 2 baseline retrieval evaluation harness
+│   │   ├── run_stage3_eval.py      # Phase 3 hybrid retrieval benchmarking harness
+│   │   ├── run_stage4_eval.py      # Phase 4 ablation harness (Baseline vs Reranker vs HyDE vs Multi-Query)
+│   │   ├── run_stage5_eval.py      # Phase 5 Agentic RAG & Multi-Hop benchmark harness
+│   │   └── run_stage6_eval.py      # Phase 6 Safety & Guardrail evaluation harness
 │   └── metrics/
-│       └── component_metrics.py    # Precision, Recall, Hit@K, MRR, Token Recall implementations
+│       ├── component_metrics.py    # Precision, Recall, Hit@K, MRR, Token Recall
+│       ├── custom_metrics.py       # Retrieval-grading accuracy & multi-hop coverage
+│       └── safety_metrics.py       # GATE/GUARDRAIL safety metric evaluators
+├── data/
+│   ├── golden/
+│   │   ├── v1_baseline_golden.json # 25 curated QA pairs with ground-truth passages
+│   │   ├── v3_multihop_golden.json # 45 pairs (25 v1 + 20 verified cross-company multi-hop)
+│   │   └── v4_safety_golden.json   # 30 adversarial safety test cases
 ├── results/                        # Auditable JSON benchmark outputs and markdown engineering reports
 │   ├── phase2_naive_baseline_report.md
 │   ├── phase3_hybrid_report.md
@@ -187,8 +209,9 @@ cd finrag-eval-lab
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .\.venv\Scripts\activate
 
-# Install dependencies
+# Install dependencies and Presidio NER model
 pip install -r requirements.txt
+python -m spacy download en_core_web_sm
 ```
 
 ### 2. Configure Environment Variables
@@ -211,7 +234,7 @@ SEC_USER_AGENT="FinRAGResearch user@organization.com"
 
 ### 3. Run the Automated Test Suite
 
-Verify system integrity across all 28 unit and integration tests:
+Verify system integrity across all 55 unit and integration tests (offline-safe via `tests/conftest.py`):
 
 ```bash
 pytest -v
@@ -267,8 +290,8 @@ print(f"Latency: {result.latency_ms:.2f} ms")
 - [x] **Phase 2**: Naive RAG baseline (Dense Chroma retrieval, fixed chunking, v0 reference scores).
 - [x] **Phase 3**: Semantic & table-aware chunking, BM25 sparse search, and Reciprocal Rank Fusion.
 - [x] **Phase 4**: Query transformation (HyDE, Multi-Query) and Cross-Encoder reranking (**MVP-1 Checkpoint: 80% Hit@5**).
-- [ ] **Phase 5**: Agentic RAG — LangGraph state machine with Corrective RAG (CRAG), Self-RAG reflection, and Multi-Hop decomposition.
-- [ ] **Phase 6**: Multi-Tenant Security — Strict company-isolation metadata filtering, PII redaction (Presidio), and out-of-scope guardrails.
+- [x] **Phase 5**: Agentic RAG — LangGraph state machine with Corrective RAG (CRAG), Self-RAG reflection, and Multi-Hop decomposition (`results/phase5_agentic_report.md`, `v3_table_fixed` index).
+- [x] **Phase 6**: Multi-Tenant Security — Strict company-isolation metadata filtering, PII redaction (Presidio `en_core_web_sm`), toxicity screen, and out-of-scope/injection guardrails (`PASS` in `results/phase6_safety_report.md`).
 - [ ] **Phase 7**: Full Pipeline Integration & End-to-End DeepEval benchmarking (**MVP-2 Checkpoint**).
 - [ ] **Phase 8**: Production Operations — Latency percentiles, cost-per-query tracking, and automated GitHub Actions CI regression gates.
 - [ ] **Phase 9**: Production API — FastAPI service, Docker containerization, and interactive dashboard (**MVP-3 Checkpoint**).

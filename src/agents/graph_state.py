@@ -56,6 +56,7 @@ class RAGState(TypedDict, total=False):
     retry_count: int
     max_retries: int
     search_used: bool
+    web_search_attempted: bool
     is_mock: bool
     sub_questions: List[Dict[str, Any]]
     sub_results: List[SubQueryResult]
@@ -85,6 +86,7 @@ def make_initial_state(
         retry_count=0,
         max_retries=capped_retries,
         search_used=False,
+        web_search_attempted=False,
         is_mock=False,
         sub_questions=[],
         sub_results=[],

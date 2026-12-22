@@ -170,6 +170,7 @@ def evaluate_retrieval_pipeline(
 def run_stage5_evaluation(
     output_filename: str = "phase5_agentic.json",
     use_llm_graders: bool = False,
+    collection_name: str = "v2_hybrid",
 ) -> Dict[str, Any]:
     """Execute complete Phase 5 evaluation suite."""
     v1_path = DATA_GOLDEN_DIR / "v1_baseline_golden.json"
@@ -179,7 +180,7 @@ def run_stage5_evaluation(
 
     # Share loaded hybrid retriever and cross-encoder reranker to avoid double model load
     rerank_pipeline = RerankPipeline(
-        collection_name="v2_hybrid",
+        collection_name=collection_name,
         pool_size=RETRIEVAL_POOL_SIZE,
         top_k=RERANK_TOP_K,
         use_hyde=False,
@@ -187,7 +188,7 @@ def run_stage5_evaluation(
         use_reranker=True,
     )
     if not rerank_pipeline.retriever.load_index():
-        raise RuntimeError("v2_hybrid index not found. Run hybrid_pipeline.py --build-index first.")
+        raise RuntimeError(f"{collection_name} index not found. Build it first.")
 
     agentic_pipeline = AgenticRAGPipeline(
         retriever=rerank_pipeline.retriever,
@@ -277,6 +278,7 @@ def run_stage5_evaluation(
     report = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "phase": "phase5_agentic",
+        "collection": collection_name,
         "mode": "llm_graders" if use_llm_graders else "deterministic_graders",
         "golden_dataset_v1": str(v1_path),
         "golden_dataset_v3": str(v3_path),
@@ -370,9 +372,14 @@ def run_stage5_evaluation(
 def main():
     parser = argparse.ArgumentParser(description="Run Phase 5 Agentic RAG Evaluation")
     parser.add_argument("--output", type=str, default="phase5_agentic.json", help="Output filename in results/")
+    parser.add_argument("--collection", type=str, default="v2_hybrid", help="Hybrid vectorstore collection name")
     parser.add_argument("--use-llm", action="store_true", help="Use Groq LLM graders and decomposer")
     args = parser.parse_args()
-    run_stage5_evaluation(output_filename=args.output, use_llm_graders=args.use_llm)
+    run_stage5_evaluation(
+        output_filename=args.output,
+        use_llm_graders=args.use_llm,
+        collection_name=args.collection,
+    )
 
 
 if __name__ == "__main__":

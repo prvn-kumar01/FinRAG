@@ -63,21 +63,17 @@ def build_crag_graph(
         grade = state.get("retrieval_grade", "irrelevant")
         retry_count = int(state.get("retry_count", 0))
         max_retries = min(int(state.get("max_retries", AGENT_MAX_RETRIES)), 3)
-        search_used = bool(state.get("search_used", False))
+        web_attempted = bool(state.get("web_search_attempted", False) or state.get("search_used", False))
 
         if grade == "relevant":
             return "generate"
 
-        # If partial evidence already exists and web search hasn't been tried, augment first
-        if grade == "partial" and enable_web_search and not search_used and nodes.tavily_api_key:
-            return "web_search"
-
-        # Otherwise rewrite and re-retrieve local SEC filings if retry budget remains
+        # Prefer at least one local query rewrite over authoritative SEC filings before calling web search
         if retry_count < max_retries:
             return "rewrite_query"
 
         # Retries exhausted: try web search once before generating if enabled and available
-        if enable_web_search and not search_used and nodes.tavily_api_key:
+        if enable_web_search and not web_attempted and nodes.tavily_api_key:
             return "web_search"
 
         return "generate"
@@ -126,13 +122,13 @@ def build_crag_graph(
             a_grade = state.get("answer_grade", "useful")
             retry_count = int(state.get("retry_count", 0))
             max_retries = min(int(state.get("max_retries", AGENT_MAX_RETRIES)), 3)
-            search_used = bool(state.get("search_used", False))
+            web_attempted = bool(state.get("web_search_attempted", False) or state.get("search_used", False))
 
             if a_grade == "useful":
                 return "end"
             if retry_count < max_retries:
                 return "rewrite_query"
-            if enable_web_search and not search_used and nodes.tavily_api_key:
+            if enable_web_search and not web_attempted and nodes.tavily_api_key:
                 return "web_search"
             return "end"
 

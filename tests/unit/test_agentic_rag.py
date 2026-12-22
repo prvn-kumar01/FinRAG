@@ -215,6 +215,50 @@ class TestCRAGWorkflow:
         assert final["retry_count"] == 2
         assert gen.generate.call_count == 3  # 1 initial + 2 regenerations
 
+    def test_failed_web_search_does_not_loop_endlessly(self):
+        doc = SearchResult(
+            chunk_id="a1",
+            text="Apple total net sales for fiscal year 2024 were $391,035 million.",
+            score=0.9,
+            metadata={"company": "AAPL"},
+        )
+        retriever = FakeRetriever(corpus=[doc])
+        gen = MagicMock(spec=RAGGenerator)
+        gen.model = "mock-model"
+        gen.generate.return_value = {
+            "answer": "I cannot find this information in the provided filings.",
+            "context_used": doc.text,
+            "model": "mock-model",
+            "prompt_version": "v3_agentic",
+            "is_mock": True,
+        }
+        wf = CRAGWorkflow(
+            retriever=retriever,
+            generator=gen,
+            use_reranker=False,
+            enable_self_rag=True,
+            enable_web_search=True,
+            use_llm_graders=False,
+            api_key="",
+            tavily_api_key="fake-tavily-key",
+            max_retries=1,
+        )
+        # Simulate failing Tavily client inside web_search
+        wf.nodes.web_search = MagicMock(
+            return_value={
+                "search_used": False,
+                "web_search_attempted": True,
+                "steps": ["web_search(error=TimeoutError)"],
+            }
+        )
+        wf.graph = __import__("src.agents.crag", fromlist=["build_crag_graph"]).build_crag_graph(
+            nodes=wf.nodes, enable_self_rag=True, enable_web_search=True
+        )
+        final = wf.run("What was Apple's total net sales in 2024?")
+        assert final["web_search_attempted"] is True
+        assert final["search_used"] is False
+        assert wf.nodes.web_search.call_count == 1
+
 
 class TestMultiHopAndPipeline:
     def test_multi_hop_decomposes_filters_and_interleaves(self):
