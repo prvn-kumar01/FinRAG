@@ -48,6 +48,10 @@ def _make_test_client():
 class TestFastAPIEndpoints:
     def test_health_and_query_endpoints(self):
         for client in _make_test_client():
+            ui = client.get("/")
+            assert ui.status_code == 200
+            assert "FinRAG-Eval Lab" in ui.text
+
             h = client.get("/health")
             assert h.status_code == 200
             body = h.json()

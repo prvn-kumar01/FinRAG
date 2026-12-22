@@ -306,6 +306,7 @@ docker compose up --build
 ```
 
 Key endpoints:
+- `GET /` — interactive FinRAG-Eval Lab web dashboard (preset picker, tenant filter, trace viewer, CI scorecard)
 - `GET /health` — service status, index readiness, allowed tenants
 - `POST /api/v1/query` — `{"question": "...", "company": "AAPL", "preset": "full_pipeline"}`
 - `GET /api/v1/eval/latest` — latest CI evaluation report

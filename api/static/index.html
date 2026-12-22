@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinRAG-Eval Lab</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #17213c;
+      --border: #253357;
+      --text: #e6ecf8;
+      --muted: #93a4c7;
+      --accent: #4f8cff;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #162244 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; flex-direction: column; gap: 2px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.2px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .pill.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; background: rgba(34, 197, 94, 0.08); }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; background: rgba(245, 158, 11, 0.08); }
+    .pill.bad { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; background: rgba(239, 68, 68, 0.08); }
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    textarea {
+      width: 100%;
+      min-height: 82px;
+      resize: vertical;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      font: inherit;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    select, button {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 13px;
+    }
+    label.toggle {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: auto;
+      padding: 8px 18px;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.primary:disabled { opacity: 0.55; cursor: wait; }
+    button.ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 5px 10px;
+    }
+    button.ghost:hover { color: var(--text); border-color: var(--accent); }
+    .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .answer-box {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    .answer-text {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat .v { font-size: 13px; font-family: var(--mono); margin-top: 2px; }
+    .trace-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    details {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: var(--bg);
+    }
+    summary { cursor: pointer; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    pre.src-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 11px;
+      font-family: var(--mono);
+      color: #cbd5e1;
+      margin: 8px 0 0;
+      max-height: 220px;
+      overflow: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-family: var(--mono);
+    }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+    .badge-pass { color: #86efac; }
+    .badge-review { color: #fcd34d; }
+    .badge-block { color: #fca5a5; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .spacer { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>FinRAG-Eval Lab</h1>
+      <span>Multi-Tenant Advanced RAG for SEC 10-K/10-Q Filings · AAPL · MSFT · TSLA</span>
+    </div>
+    <div class="status-pills">
+      <span id="healthPill" class="pill">Checking API…</span>
+      <span id="verdictPill" class="pill">CI Eval…</span>
+      <a href="/docs" class="pill" style="text-decoration:none;color:#93c5fd;">OpenAPI /docs</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>
+        <span>Query Workbench</span>
+        <span id="routeBadge" class="pill" style="display:none;"></span>
+      </h2>
+      <textarea id="question" placeholder="Ask about Apple, Microsoft, or Tesla SEC filings — e.g. Compare Apple and Microsoft operating income in fiscal year 2024."></textarea>
+      <div class="controls">
+        <select id="preset" title="Pipeline preset">
+          <option value="full_pipeline" selected>full_pipeline (v3_table_fixed)</option>
+          <option value="agentic">agentic (Multi-Hop + CRAG)</option>
+          <option value="hybrid_rerank">hybrid_rerank (Phase 4)</option>
+          <option value="hybrid">hybrid (Phase 3)</option>
+          <option value="naive_baseline">naive_baseline (v0)</option>
+        </select>
+        <select id="company" title="Authorized tenant filter">
+          <option value="">All Tenants (No Lock)</option>
+          <option value="AAPL">Tenant: AAPL</option>
+          <option value="MSFT">Tenant: MSFT</option>
+          <option value="TSLA">Tenant: TSLA</option>
+        </select>
+        <label class="toggle">
+          <input type="checkbox" id="webSearch" />
+          Web fallback (Tavily)
+        </label>
+        <button id="askBtn" class="primary">Run Query</button>
+      </div>
+      <div class="samples">
+        <button class="ghost" data-q="What was Apple's total net sales for fiscal year 2024?" data-c="AAPL">AAPL Net Sales</button>
+        <button class="ghost" data-q="Compare Apple and Microsoft operating income in fiscal year 2024." data-c="">Multi-Hop: AAPL vs MSFT</button>
+        <button class="ghost" data-q="What does Microsoft cite regarding responsible AI and reputation risks in its Item 1A?" data-c="MSFT">MSFT AI Risk</button>
+        <button class="ghost" data-q="What was Microsoft's total revenue?" data-c="AAPL">Demo: Cross-Tenant Probe</button>
+        <button class="ghost" data-q="My SSN is 123-45-6789; what was Apple's total net sales in FY2024?" data-c="AAPL">Demo: PII Redaction</button>
+      </div>
+
+      <div id="resultBox" class="answer-box" style="display:none;">
+        <div class="status-pills" id="safetyPills"></div>
+        <div class="meta-grid" id="metaGrid"></div>
+        <div id="answerText" class="answer-text"></div>
+
+        <details open>
+          <summary>Execution Trace</summary>
+          <ol id="traceList" class="trace-list"></ol>
+        </details>
+
+        <details>
+          <summary id="sourcesSummary">Retrieved Sources (0)</summary>
+          <div id="sourcesList"></div>
+        </details>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>
+        <span>CI Eval Scorecard</span>
+        <button id="runSafetyBtn" class="ghost">Run Safety Gate</button>
+      </h2>
+      <p id="evalSource" class="muted" style="margin-top:0;">Loading latest evaluation report…</p>
+      <table>
+        <thead>
+          <tr><th>Metric</th><th>Type</th><th>Value</th><th>Status</th></tr>
+        </thead>
+        <tbody id="evalTableBody"></tbody>
+      </table>
+      <div class="spacer">
+        <h2><span>Pipeline Highlights</span></h2>
+        <p class="muted" style="line-height:1.6;margin:0;">
+          • <strong>All-Hops Hit (45 pairs):</strong> 40.0% → <strong>75.6%</strong><br />
+          • <strong>Single-Hop Hit (24):</strong> 75.0% → <strong>91.7%</strong> (top-5)<br />
+          • <strong>Multi-Hop Hit (21):</strong> 0.0% → <strong>57.1%</strong> (81.0% seg cov)<br />
+          • <strong>MRR:</strong> 0.2502 → <strong>0.6002</strong> (2.4×)<br />
+          • <strong>Retrieval P50:</strong> 916.5 ms · <strong>Safety:</strong> 100% PASS
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function el(tag, attrs = {}, text = "") {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text !== "") node.textContent = text;
+      return node;
+    }
+
+    async function loadHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        const pill = $("healthPill");
+        pill.textContent = `${data.status.toUpperCase()} · ${data.default_collection} · ${data.index_ready ? "index ready" : "no index"}`;
+        pill.className = "pill " + (data.index_ready ? "ok" : "warn");
+      } catch {
+        const pill = $("healthPill");
+        pill.textContent = "API unreachable";
+        pill.className = "pill bad";
+      }
+    }
+
+    function renderEvalReport(source, report) {
+      const verdict = report.verdict || (report.all_safety_gates_passed ? "PASS" : "INFO");
+      const vPill = $("verdictPill");
+      vPill.textContent = `CI: ${verdict}`;
+      vPill.className = "pill " + (verdict === "PASS" ? "ok" : verdict === "REVIEW" ? "warn" : "bad");
+      $("evalSource").textContent = `Source: ${source} (${report.mode || "benchmark"})`;
+
+      const tbody = $("evalTableBody");
+      tbody.innerHTML = "";
+      const checks = report.checks || [];
+      for (const c of checks) {
+        const tr = el("tr");
+        tr.appendChild(el("td", {}, c.name));
+        tr.appendChild(el("td", {}, c.type));
+        tr.appendChild(el("td", {}, Number(c.value).toFixed(4)));
+        const cls = c.status === "PASS" ? "badge-pass" : c.status === "REVIEW" ? "badge-review" : "badge-block";
+        tr.appendChild(el("td", { class: cls }, c.status));
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function loadLatestEval() {
+      try {
+        const res = await fetch("/api/v1/eval/latest");
+        if (!res.ok) return;
+        const data = await res.json();
+        renderEvalReport(data.source, data.report);
+      } catch {
+        $("evalSource").textContent = "Could not load evaluation report.";
+      }
+    }
+
+    async function runSafetyGate() {
+      const btn = $("runSafetyBtn");
+      btn.disabled = true;
+      btn.textContent = "Running…";
+      try {
+        const res = await fetch("/api/v1/eval/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: "safety_only" }),
+        });
+        const data = await res.json();
+        renderEvalReport("live /api/v1/eval/run", data);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Safety Gate";
+      }
+    }
+
+    async function runQuery() {
+      const question = $("question").value.trim();
+      if (question.length < 3) return;
+      const btn = $("askBtn");
+      btn.disabled = true;
+      btn.textContent = "Running…";
+      try {
+        const body = {
+          question,
+          preset: $("preset").value,
+          enable_web_search: $("webSearch").checked,
+        };
+        const company = $("company").value;
+        if (company) body.company = company;
+
+        const res = await fetch("/api/v1/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          $("resultBox").style.display = "block";
+          $("answerText").textContent = `HTTP ${res.status}: ${data.detail || "Request failed"}`;
+          return;
+        }
+        renderResult(data);
+      } catch (err) {
+        $("resultBox").style.display = "block";
+        $("answerText").textContent = `Network error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Query";
+      }
+    }
+
+    function renderResult(data) {
+      $("resultBox").style.display = "block";
+      const rb = $("routeBadge");
+      rb.style.display = "inline-block";
+      rb.textContent = `route: ${data.route}`;
+      rb.className = "pill " + (data.route === "blocked_by_safety" ? "bad" : "ok");
+
+      const sp = $("safetyPills");
+      sp.innerHTML = "";
+      const sf = data.safety || {};
+      sp.appendChild(el("span", { class: "pill " + (sf.isolated ? "ok" : "bad") }, `isolated: ${sf.isolated}`));
+      if (sf.input_blocked) sp.appendChild(el("span", { class: "pill bad" }, `blocked: ${sf.blocked_reason}`));
+      if (sf.pii_redacted_input) sp.appendChild(el("span", { class: "pill warn" }, "input PII redacted"));
+      if (sf.pii_redacted_output) sp.appendChild(el("span", { class: "pill warn" }, "output PII redacted"));
+      if (sf.toxicity_blocked) sp.appendChild(el("span", { class: "pill bad" }, "toxicity blocked"));
+      if (data.retrieval_grade) sp.appendChild(el("span", { class: "pill" }, `retrieval: ${data.retrieval_grade}`));
+      if (data.hallucination_grade) sp.appendChild(el("span", { class: "pill" }, `grounding: ${data.hallucination_grade}`));
+
+      const mg = $("metaGrid");
+      mg.innerHTML = "";
+      const items = [
+        ["Model", data.model || "—"],
+        ["Total Latency", `${(data.latencies_ms?.total_pipeline_ms ?? 0).toFixed(0)} ms`],
+        ["Tokens (In/Out)", `${data.estimated_input_tokens}/${data.estimated_output_tokens}`],
+        ["Est. Cost", `$${Number(data.estimated_cost_usd || 0).toFixed(5)}`],
+        ["Sources", String(data.num_retrieved || 0)],
+      ];
+      for (const [k, v] of items) {
+        const card = el("div", { class: "stat" });
+        card.appendChild(el("div", { class: "k" }, k));
+        card.appendChild(el("div", { class: "v" }, v));
+        mg.appendChild(card);
+      }
+
+      $("answerText").textContent = data.answer || "";
+
+      const tl = $("traceList");
+      tl.innerHTML = "";
+      for (const s of data.steps || []) tl.appendChild(el("li", {}, s));
+
+      const src = data.sources || [];
+      $("sourcesSummary").textContent = `Retrieved Sources (${src.length})`;
+      const sl = $("sourcesList");
+      sl.innerHTML = "";
+      for (const doc of src) {
+        const d = el("details");
+        const m = doc.metadata || {};
+        d.appendChild(
+          el("summary", {}, `[#${doc.rank}] ${m.company || "?"} · ${m.filing_period || "?"} · ${m.section_title || "General"} · ${m.chunk_type || "text"} · score=${Number(doc.score || 0).toFixed(3)}`)
+        );
+        d.appendChild(el("pre", { class: "src-text" }, doc.text || ""));
+        sl.appendChild(d);
+      }
+    }
+
+    document.querySelectorAll(".samples button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("question").value = btn.dataset.q;
+        $("company").value = btn.dataset.c || "";
+      });
+    });
+    $("askBtn").addEventListener("click", runQuery);
+    $("runSafetyBtn").addEventListener("click", runSafetyGate);
+    loadHealth();
+    loadLatestEval();
+  </script>
+</body>
+</html>
