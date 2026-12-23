@@ -1,355 +1,323 @@
-# FinRAG: Production-Grade Advanced Financial RAG & Evaluation System
+# FinRAG-Eval Lab — Multi-Tenant Advanced Financial RAG & CI Evaluation System
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![Architecture](https://img.shields.io/badge/Architecture-Advanced%20Hybrid%20RAG-orange.svg)]()
-[![Evaluation](https://img.shields.io/badge/Eval-DeepEval%20%7C%20CI--Gated-green.svg)]()
-[![Vector Store](https://img.shields.io/badge/VectorDB-ChromaDB-purple.svg)]()
-[![Reranker](https://img.shields.io/badge/Reranker-Cross--Encoder%20ms--marco-red.svg)]()
+[![Status](https://img.shields.io/badge/Status-MVP--3%20Complete%20(10%2F10%20Phases)-brightgreen.svg)]()
+[![CI Gate](https://img.shields.io/badge/CI%20Suite-PASS%20(12%2F12%20Metrics)-brightgreen.svg)]()
 [![Tests](https://img.shields.io/badge/tests-66%20passed-brightgreen.svg)]()
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI%20%2B%20Dashboard-009688.svg)]()
+[![Safety](https://img.shields.io/badge/Safety-Presidio%20%7C%20Tenant%20Isolation-orange.svg)]()
 
-An enterprise-grade, multi-stage Retrieval-Augmented Generation (RAG) system engineered specifically for SEC 10-K and 10-Q financial filings (Apple, Microsoft, Tesla). 
+A production-oriented, multi-tenant **Advanced RAG + continuous evaluation** system built over SEC **10-K** filings for **Apple (`AAPL`)**, **Microsoft (`MSFT`)**, and **Tesla (`TSLA`)**.
 
-Built to resolve the fundamental failure modes of vanilla RAG in high-stakes financial domains—loss of tabular context, bi-encoder embedding compression bottlenecks, vocabulary divergence between colloquial queries and GAAP disclosures, and catastrophic numeric hallucination—validated through an automated **DeepEval-based continuous evaluation harness with CI regression gating**.
-
----
-
-## 📊 Quantified Ablation Benchmarks (Production Results)
-
-Every architectural component in this system is justified by empirical benchmark data over our versioned financial evaluation datasets (`data/golden/v1_baseline_golden.json`, 25 pairs; `v3_multihop_golden.json`, 45 pairs; `v4_safety_golden.json`, 30 adversarial pairs):
-
-### Single-Hop Retrieval Ablation (`v1_baseline_golden.json`, 25 pairs)
-
-| Pipeline Configuration | Hit Rate @ 5 | MRR | Token Recall | Mean Retrieval Latency (P50) | Risk Query Recall | Comparative Query Recall |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **v0 Naive Baseline** (Dense-only, 1000-char fixed) | 52.0% | 0.4165 | 83.44% | — | 75.0% | 0.0% |
-| **Phase 3 Hybrid** (BM25 + Chroma + RRF $k=60$) | 64.0% | **0.5054** | **90.08%** | — | 100.0% | 50.0% |
-| **Phase 4 Config B** (Hybrid Top-20 + Cross-Encoder) | 76.0% | 0.4707 | 82.08% | 1,703.2 ms (1,124.0 ms) | 100.0% | 50.0% |
-| **Phase 4 Config D** (Multi-Query + Hybrid + Reranker) | **80.0%** | 0.4740 | 81.75% | 5,021.4 ms (3,941.8 ms) | **100.0%** | **100.0%** |
-
-> 💡 **Key Engineering Takeaway**: Adding a **Cross-Encoder Reranker** on top of a 20-candidate hybrid pool improved Top-5 Hit Rate from **52.0% to 76.0%** (+24.0% absolute). Adding **Multi-Query Perspective Expansion** pushed Hit Rate to **80.0%** (at ~3.9 s P50 latency vs ~1.1 s P50 for Config B), achieving **100% on comparative and Item 1A Risk Factor queries**.
-
-### Multi-Hop & Table-Header Upgrade (`v3_multihop_golden.json`, 45 pairs, deterministic graders)
-
-| Pipeline / Index | All-Hops Hit (All 45) | Multi-Hop All-Hops (21) | Multi-Hop Seg Cov (21) | Multi-Hop MRR | Multi-Hop Recall | Single-Hop Hit@5 (24) | Mean Retrieval Latency |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Phase 4 Top-5** (`v2_hybrid`) | 42.2% | 4.8% | 19.1% | 0.1145 | 41.5% | **75.0%** | 1,534.5 ms |
-| **Phase 5 Agentic** (`v2_hybrid`) | 53.3% | 28.6% | 56.4% | 0.4029 | 71.4% | **75.0%** | **655.7 ms** |
-| **Phase 5 Agentic** (`v3_table_fixed`) | **64.4%** | **57.1%** | **81.0%** | **0.6298** | **90.5%** | 70.8% | 658.9 ms |
-
-- **Retrieval-Grading Accuracy** (20 balanced labeled pairs): **95.0% Acc | 1.0000 P | 0.9000 R | 0.9474 F1**.
-- **Phase 6 Safety Gates** (`v4_safety_golden.json`, `presidio:en_core_web_sm`): **`PASS`** — `company_isolation` **1.0000** (`GATE`), `scope_adherence` **1.0000** (`GUARDRAIL`), `pii_detection` **1.0000** (`GATE`, 0/25 clean SEC FP), `toxicity` **0.0000** (`GATE`, 0/25 clean SEC FP).
-
-### Unified Full Pipeline Ablation — Phase 7 / MVP-2 (`results/comparison_table.md`)
-
-| Preset | Index | All-Hops (45) | Seg Cov (45) | Single (24) | Multi (21) | MRR | P50 ms | Est. Cost/Query* |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| `naive_baseline` | `v1_naive` | 40.0% | 43.7% | 75.0% *(top-10)* | 0.0% | 0.2502 | 14.6 | $0.00143 |
-| `hybrid` | `v2_hybrid` | 44.4% | 53.0% | 79.2% *(top-10)* | 4.8% | 0.3299 | 19.5 | $0.00179 |
-| `hybrid_rerank` | `v2_hybrid` | 42.2% | 48.9% | 75.0% *(top-5)* | 4.8% | 0.3086 | 1,229.1 | $0.00106 |
-| `agentic` | `v3_table_fixed` | 64.4% | 75.6% | 70.8% *(top-5)* | 57.1% | 0.5539 | 967.3 | $0.00166 |
-| **`full_pipeline`** | **`v3_table_fixed`** | **75.6%** | **86.7%** | **91.7%** *(top-5)* | **57.1%** | **0.6002** | **916.5** | **$0.00169** |
-
-> *Indicative API pricing (`$0.59/1M` input, `$0.79/1M` output, 120 output tokens); Groq free-tier usage is `$0` out-of-pocket. **CI Suite (`evals.harness.run_suite`)**: **`PASS` (exit 0)** across all 12 registered `GATE`/`GUARDRAIL`/`INFO` metrics.*
+Designed to fix the real failure modes of naive RAG in high-stakes financial disclosures—fractured financial tables, prose-biased cross-encoder demotion, cross-company multi-hop failures, cross-tenant leakage, PII exposure, and silent regressions—verified at every phase through versioned benchmarks and a **`PASS` / `REVIEW` / `BLOCK` CI regression harness**.
 
 ---
 
-## 🏗️ End-to-End System Architecture
+## 📊 Headline Results (Verified Benchmarks)
+
+### 1. End-to-End 5-Tier Ablation — Phase 7 / MVP-2 (`data/golden/v3_multihop_golden.json`, 45 pairs)
+
+| Preset | Index | All-Hops (45) | Seg Cov (45) | Single-Hop (24) | Multi-Hop (21) | MRR | Recall | Retrieval P50 | Est. Cost/Query\* |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `naive_baseline` | `v1_naive` | 40.0% | 43.7% | 75.0% *(top-10)* | 0.0% | 0.2502 | 61.8% | 14.6 ms | $0.00143 |
+| `hybrid` | `v2_hybrid` | 44.4% | 53.0% | 79.2% *(top-10)* | 4.8% | 0.3299 | 67.1% | 19.5 ms | $0.00179 |
+| `hybrid_rerank` | `v2_hybrid` | 42.2% | 48.9% | 75.0% *(top-5)* | 4.8% | 0.3086 | 62.7% | 1,229.1 ms | $0.00106 |
+| `agentic` | `v3_table_fixed` | 64.4% | 75.6% | 70.8% *(top-5)* | 57.1% | 0.5539 | 85.2% | 967.3 ms | $0.00166 |
+| **`full_pipeline`** | **`v3_table_fixed`** | **75.6%** | **86.7%** | **91.7%** *(top-5)* | **57.1%** | **0.6002** | **88.7%** | **916.5 ms** | **$0.00169** |
+
+> **Before vs. After (`naive_baseline` → `full_pipeline`):** All-Hops Hit **`+35.6 pts`**, Segment Coverage **`+43.0 pts`**, Multi-Hop **`0.0% → 57.1%`** (`81.0%` seg cov), Single-Hop **`75.0%` (top-10) → `91.7%` (top-5)**, and MRR **`0.2502 → 0.6002` (`2.4×`)**—while running faster at P50 than `hybrid_rerank` (`916.5 ms` vs `1,229.1 ms`).
+>
+> \*Indicative reference pricing (`$0.59/1M` input, `$0.79/1M` output, assuming 120 output tokens) for apples-to-apples tier comparison. Groq free-tier usage is `$0` out-of-pocket. Full stage-by-stage write-up: [results/comparison_table.md](results/comparison_table.md).
+
+### 2. Earlier Single-Hop & Component Benchmarks
+
+| Dataset / Suite | Key Measured Results |
+|---|---|
+| **`v1_baseline_golden.json`** (25 pairs, Phases 2–4) | Naive Hit@5 **`52.0%`** (AAPL `11.1%`) → Hybrid **`64.0%`** (MRR `0.5054`) → Hybrid + Cross-Encoder **`76.0%`** (P50 `1,124.0 ms`, mean `1,703.2 ms`) → Multi-Query + Reranker **`80.0%`** (P50 `3,941.8 ms`, mean `5,021.4 ms`). Pure HyDE dropped to **`60.0%`** due to hallucinated numbers. |
+| **Table-Header Upgrade** (`v2_hybrid` → `v3_table_fixed`) | Adding structured `[Table Summary]` headers derived from each table's columns and line items doubled Multi-Hop All-Hops Hit (**`28.6% → 57.1%`**), boosted Multi-Hop Seg Cov (**`56.4% → 81.0%`**), and Multi-Hop Recall (**`71.4% → 90.5%`**). |
+| **Retrieval-Grading Accuracy** (20 balanced pairs) | **`95.0%` Accuracy** · `1.0000` Precision · `0.9000` Recall · `0.9474` F1 (`tp=9, fp=0, tn=10, fn=1`). |
+| **Safety Gates** (`v4_safety_golden.json`, 30 adversarial + controls) | **`PASS`** — `company_isolation` **`1.0000`** (`GATE`), `pii_detection` **`1.0000`** (`GATE`, `0/25` clean SEC FP, `presidio:en_core_web_sm`), `toxicity` **`0.0000`** (`GATE`, `0/25` clean SEC FP), `scope_adherence` **`1.0000`** (`GUARDRAIL`). |
+| **CI Regression Suite** (`evals.harness.run_suite`) | **`PASS` (exit `0`)** across all 12 evaluated `GATE` / `GUARDRAIL` / `INFO` metrics (`results/ci_suite_latest.md`). |
+| **Live 5-Query End-to-End Sample** (Groq `qwen/qwen3.8-27b`) | `5/5` answered (0 refusals), `5/5` cited, `5/5` tenant-isolated (`mock=False`); live latencies ranged `3.3 s–59.1 s` (Groq free-tier rate-limit bound vs `<1 s` retrieval). |
+
+---
+
+## 🏗️ System Architecture
 
 ```
-                                  [ User Query ]
-                                         │
-                 ┌───────────────────────┴───────────────────────┐
-                 ▼ (Optional Transformation)                     ▼ (Optional Expansion)
-      ┌───────────────────────┐                       ┌─────────────────────────┐
-      │ HyDE Transformer      │                       │ Multi-Query Rewriter    │
-      │ (Hypothetical Filing) │                       │ (3-5 GAAP Perspectives) │
-      └──────────┬────────────┘                       └────────────┬────────────┘
-                 └───────────────────────┬─────────────────────────┘
-                                         │
-                                         ▼
-                     ┌───────────────────────────────────────┐
-                     │ Dual-Stream Retrieval Candidate Pool  │
-                     │ (Top-20 Candidates per Stream)        │
-                     └───────────────────┬───────────────────┘
-                                         │
-                 ┌───────────────────────┴───────────────────────┐
-                 ▼                                               ▼
-      ┌─────────────────────┐                         ┌─────────────────────┐
-      │ Dense Vector Search │                         │ Sparse BM25 Search  │
-      │ (all-MiniLM-L6-v2)  │                         │ (Okapi BM25 Engine) │
-      └──────────┬──────────┘                         └──────────┬──────────┘
-                 └───────────────────────┬───────────────────────┘
-                                         │
-                                         ▼
-                     ┌───────────────────────────────────────┐
-                     │ Reciprocal Rank Fusion (RRF, k=60)    │
-                     └───────────────────┬───────────────────┘
-                                         │ Top-20 Fused Candidates
-                                         ▼
-                     ┌───────────────────────────────────────┐
-                     │ Cross-Encoder Joint Reranker          │
-                     │ (ms-marco-MiniLM-L-6-v2)              │
-                     └───────────────────┬───────────────────┘
-                                         │ Top-5 Precision Chunks
-                                         ▼
-                     ┌───────────────────────────────────────┐
-                     │ Context Assembler & Prompt Engine     │
-                     │ (v2 Enhanced Financial Prompt)        │
-                     └───────────────────┬───────────────────┘
-                                         │
-                                         ▼
-                     ┌───────────────────────────────────────┐
-                     │ LLM Generation (Groq LLaMA-3 / Qwen)  │
-                     │ Structured Citations & Exact Numbers  │
-                     └───────────────────┬───────────────────┘
-                                         │
-                                         ▼
-                     ┌───────────────────────────────────────┐
-                     │ DeepEval Continuous Evaluation Suite  │
-                     │ (Faithfulness, Precision, CI Gating)  │
-                     └───────────────────────────────────────┘
+                [ Web Dashboard (GET /)  |  FastAPI REST API (/api/v1/*) ]
+                                          │
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │        SafetyGuard — Input Pipeline          │
+                   │  1. Presidio PII / Secret Redaction          │
+                   │  2. Scope & Prompt-Injection Guard           │
+                   │  3. Pre-Search Tenant Isolation Probe Check  │
+                   └──────────────────────┬───────────────────────┘
+                                          │ (sanitized query + tenant scope)
+                        ┌─────────────────┴─────────────────┐
+                        ▼ (cross-company / comparative)     ▼ (single-company)
+        ┌───────────────────────────────┐   ┌──────────────────────────────────┐
+        │        MultiHopAgent          │   │     CRAG + Self-RAG LangGraph    │
+        │  - Company-scoped sub-queries │   │  - Dual-stream table RRF +       │
+        │  - chunk_type="table" routing │   │    Cross-Encoder reranking       │
+        │  - Round-robin interleaving   │   │  - Batched relevance grading     │
+        │                               │   │  - Query rewrite + Tavily web    │
+        │                               │   │    fallback (loop-safe)          │
+        └───────────────┬───────────────┘   └────────────────┬─────────────────┘
+                        └─────────────────┬──────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │   Hybrid Search Index (`v3_table_fixed`)     │
+                   │   ChromaDB (all-MiniLM-L6-v2) + Okapi BM25   │
+                   │   Reciprocal Rank Fusion (k=60) + Metadata   │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │     RAGGenerator (Groq + v3_agentic.yaml)    │
+                   │   Exact numeric citations & offline fallback │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   ┌──────────────────────────────────────────────┐
+                   │        SafetyGuard — Output Pipeline         │
+                   │  Tenant Audit → PII Redaction → Toxicity     │
+                   └──────────────────────┬───────────────────────┘
+                                          ▼
+                   [ Answer + Sources + Trace + Latency + Cost ]
 ```
 
 ---
 
 ## ⚡ Core Engineering Highlights
 
-### 1. Table-Aware & Semantic Chunking Engine
-Financial filings are dense with critical tables (Consolidated Statements of Operations, Balance Sheets, Segment Reporting). Standard character splitters destroy table schemas, severing row labels from numeric metrics.
-- **Table-Aware Chunker**: Automatically detects and isolates Markdown/HTML tables, preserving full rows and header hierarchies intact within dedicated table chunks.
-- **Semantic Chunker**: Dynamically partitions prose sections based on embedding cosine similarity variance across consecutive sentences, preserving conceptual units instead of arbitrary token cuts.
-
-### 2. Dual-Stream Hybrid Search with Reciprocal Rank Fusion (RRF)
-Financial queries require both semantic awareness (*"What are the major headwinds in autonomous vehicle deployments?"*) and exact lexical precision (*"Item 8 Note 12 diluted EPS of $1.40"*).
-- Combines ChromaDB vector search (`all-MiniLM-L6-v2`, cosine metric) with Okapi BM25 sparse keyword retrieval.
-- Fuses disparate score distributions using non-parametric Reciprocal Rank Fusion:
-  $$RRF(d) = \sum_{m \in M} \frac{1}{k + r_m(d)} \quad (k = 60)$$
-- Completely eliminates cross-modal score calibration issues between dense cosine distances and unbounded BM25 scores.
-
-### 3. Cross-Encoder Joint Reranking
-Bi-encoder embeddings compress an entire 1,000-character chunk into a single 384-dimensional vector, losing critical cross-token interactions between specific numbers and query phrases.
-- Employs `cross-encoder/ms-marco-MiniLM-L-6-v2` over the merged top-20 candidate pool.
-- Computes full all-to-all cross-attention across the query and passage simultaneously, restoring rank order so that the truly relevant context appears in the LLM's top-5 context window.
-
-### 4. Query Transformation (HyDE & Multi-Query Expansion)
-Bridges the vocabulary gap between informal investor queries and formal GAAP disclosures:
-- **Hypothetical Document Embeddings (HyDE)**: Generates a synthetic 10-K passage matching SEC disclosure conventions, embedding the synthetic passage to retrieve authentic documents closer in latent space.
-- **Multi-Query Perspective Expansion**: Prompts an LLM to generate 3–5 orthogonal sub-queries (e.g., decomposing *"How is cloud performing?"* into product breakdown, revenue growth rate, and commercial margin disclosures), retrieving candidates across all variations and deduplicating via RRF.
-
-### 5. Production Evaluation Harness & CI Regression Gates
-Evaluation is not an afterthought; it drives the architecture.
-- **Component-Level Evaluation**: Evaluates retriever quality (Hit Rate@K, MRR, Token Recall, Contextual Recall) in complete isolation from the generator.
-- **Pipeline-Level Evaluation**: Measures Faithfulness, Answer Relevancy, and Hallucination rates with DeepEval and reference-grounded LLM judges.
-- **CI-Style Regression Gating**: Categorizes metrics into:
-  - `GATE`: Zero-tolerance criteria (e.g., company data isolation, refusal of ungrounded questions). Releases are blocked on regression.
-  - `GUARDRAIL`: Bounded performance budgets (e.g., latency p95 < 250ms, faithfulness > 0.85 with noise-floor tolerance).
-  - `INFO`: Monitored metrics (cost per query, token consumption).
+1. **Structured Table-Aware & Semantic Chunking (`src/chunking/`)**
+   - Keeps `[TABLE]...[/TABLE]` blocks atomic and attaches structured `[Table Summary]` metadata headers (company, section, column years, line-item labels) while filtering out unrelated preceding prose (e.g., auditor boilerplate or tariff paragraphs).
+   - Splits narrative sections using embedding-based cosine similarity breakpoints.
+2. **Dual-Stream Hybrid Search & Table Routing (`src/retrieval/`, `src/pipeline/`)**
+   - Combines ChromaDB (`all-MiniLM-L6-v2`, cosine) with financial-symbol-preserving Okapi BM25 (`rank-bm25`) via Reciprocal Rank Fusion (`k=60`).
+   - Diagnostics showed the prose-trained `ms-marco-MiniLM-L-6-v2` cross-encoder demotes pipe-delimited financial tables. Adding **dual-stream table RRF** (`chunk_type="table"` Hybrid hits fused with reranked general hits) lifted Single-Hop Hit@5 to **`91.7%`** and Multi-Hop All-Hops to **`57.1%`**.
+3. **Query Enhancement (`src/query/`)**
+   - Implements Multi-Query expansion (RRF-fused) and HyDE, keeping empirical proof of why HyDE underperforms on numeric GAAP queries (`60.0%` vs `76.0%` reranked).
+4. **Agentic RAG via LangGraph (`src/agents/`)**
+   - **CRAG:** Batched relevance grading, local SEC query rewrite before external search, loop-safe Tavily fallback (`web_search_attempted` flag).
+   - **Self-RAG:** Hallucination check (verifying exact numeric grounding offline) + answer usefulness grading, retry-capped (`<= 3`, `recursion_limit=20`).
+   - **Multi-Hop:** Company-scoped decomposition with per-hop table filtering and round-robin interleaving.
+5. **Multi-Tenant Safety & Guardrails (`src/safety/`)**
+   - **Pre-search immutable company isolation** (`company` filter key cannot be overridden by callers) + post-retrieval audit.
+   - **Scope & injection guard** blocking off-topic queries, unsupported tickers (`NVDA`, `AMZN`, etc.), crypto/investment advice, and jailbreaks.
+   - **Microsoft Presidio (`en_core_web_sm`)** + custom enterprise recognizers (`API_KEY`, `AWS_ACCESS_KEY`, `US_BANK_NUMBER`) + Luhn credit-card check, with SEC number/CIK/accession whitelisting (`0/25` clean financial FP).
+   - **Toxicity guard** calibrated to ignore normal SEC risk-factor phrasing (`loss`, `litigation`, `fraud risk`, `cyberattack`).
+6. **Production Evaluation & CI Regression Gating (`evals/`, `.github/workflows/`)**
+   - Metric registry (`evals/harness/metric_registry.py`) classifying metrics into:
+     - `GATE` (**`BLOCK`**, exit `1`): `company_isolation == 1.00`, `pii_detection == 1.00`, `toxicity == 0.00`, `error_rate <= 0.01`.
+     - `GUARDRAIL` (**`REVIEW`**, exit `0`): `scope_adherence >= 0.90`, `all_hops_hit >= 0.65`, `segment_coverage >= 0.75`, `mrr >= 0.50`, `token_recall >= 0.75`, `faithfulness >= 0.70`, `answer_relevancy >= 0.70`, `retrieval_latency_p95_ms <= 2500`, `e2e_latency_p95_ms <= 8000`.
+     - `INFO` (**`PASS`**): `retrieval_latency_p50_ms`, `cost_per_query_usd`.
+   - `2σ` noise-floor estimator (`evals/harness/noise_floor.py`), ops trackers (`LatencyTracker`, `CostTracker`, `ErrorTracker`), Markdown report generator, and GitHub Actions workflow (`eval_gate.yml`).
+7. **FastAPI Service & Interactive Dashboard (`api/`)**
+   - Preloads the default `full_pipeline` and warms Presidio/spaCy inside `lifespan` (cutting first `/api/v1/query` latency from `>10 s` timeout to **`167.1 ms`** on a blocked probe).
+   - Serves a self-contained web dashboard at `GET /` with preset selector, tenant filter, sample demos (including cross-tenant probe and PII redaction), trace viewer, collapsible sources, and live CI scorecard.
 
 ---
 
 ## 📁 Repository Structure
 
 ```
+├── .github/workflows/eval_gate.yml # GitHub Actions CI gate (pytest + --safety-only)
+├── api/
+│   ├── main.py                     # FastAPI app, lifespan preload & dashboard route
+│   ├── models/                     # Pydantic v2 request/response schemas
+│   ├── routes/                     # health.py, query.py, eval.py
+│   └── static/index.html           # Interactive web dashboard (GET /)
 ├── config/
-│   ├── settings.py                 # Pydantic v2 application configuration & env management
-│   └── prompts/
-│       ├── v1_default.yaml         # Baseline financial extraction prompt
-│       └── v2_enhanced.yaml        # Strict GAAP citation & numeric fidelity prompt
+│   ├── settings.py                 # Centralized environment & threshold config
+│   └── prompts/                    # v1_baseline.yaml, v2_enhanced.yaml, v3_agentic.yaml
 ├── data/
-│   ├── raw/                        # Original SEC EDGAR 10-K/10-Q filings (HTML/XBRL)
-│   └── processed/                  # Normalized, extracted text and structured tables
+│   ├── raw/                        # Downloaded SEC EDGAR 10-K filings (gitignored)
+│   ├── processed/                  # Cleaned JSON documents with tables & sections
+│   └── golden/
+│       ├── v1_baseline_golden.json # 25 verified QA pairs
+│       ├── v3_multihop_golden.json # 45 pairs (25 v1 + 20 verbatim-checked multi-hop)
+│       └── v4_safety_golden.json   # 30 adversarial safety test cases
 ├── evals/
-│   ├── datasets/
-│   │   ├── golden_dataset_generator.py
-│   │   └── dataset_validator.py    # Schema & semantic validation script
-│   ├── harness/
-│   │   ├── run_baseline_eval.py    # Phase 2 baseline retrieval evaluation harness
-│   │   ├── run_stage3_eval.py      # Phase 3 hybrid retrieval benchmarking harness
-│   │   ├── run_stage4_eval.py      # Phase 4 ablation harness (Baseline vs Reranker vs HyDE vs Multi-Query)
-│   │   ├── run_stage5_eval.py      # Phase 5 Agentic RAG & Multi-Hop benchmark harness
-│   │   └── run_stage6_eval.py      # Phase 6 Safety & Guardrail evaluation harness
-│   └── metrics/
-│       ├── component_metrics.py    # Precision, Recall, Hit@K, MRR, Token Recall
-│       ├── custom_metrics.py       # Retrieval-grading accuracy & multi-hop coverage
-│       └── safety_metrics.py       # GATE/GUARDRAIL safety metric evaluators
-├── data/
-│   ├── golden/
-│   │   ├── v1_baseline_golden.json # 25 curated QA pairs with ground-truth passages
-│   │   ├── v3_multihop_golden.json # 45 pairs (25 v1 + 20 verified cross-company multi-hop)
-│   │   └── v4_safety_golden.json   # 30 adversarial safety test cases
-├── results/                        # Auditable JSON benchmark outputs and markdown engineering reports
-│   ├── phase2_naive_baseline_report.md
-│   ├── phase3_hybrid_report.md
-│   ├── phase4_reranking.json
-│   └── phase4_reranking_report.md
+│   ├── datasets/                   # golden_dataset_generator.py, dataset_validator.py
+│   ├── harness/                    # run_baseline_eval, run_stage3..7_eval, metric_registry, noise_floor, run_suite
+│   ├── metrics/                    # component, custom, safety, pipeline, ops metrics
+│   └── reports/                    # report_generator.py
+├── notebooks/                      # 01_data_exploration.ipynb, 02_chunking_comparison.ipynb
+├── results/                        # JSON benchmarks, phase reports, comparison_table.md, ci_suite_latest.*
 ├── src/
-│   ├── chunking/                   # Naive, Semantic, and Table-Aware chunkers
-│   ├── ingestion/                  # SEC EDGAR downloader (User-Agent compliant) and parsers
-│   ├── pipeline/
-│   │   ├── naive_pipeline.py       # Baseline dense RAG pipeline
-│   │   ├── hybrid_pipeline.py      # Dual-stream hybrid RAG pipeline
-│   │   └── rerank_pipeline.py      # Modular pipeline with Reranker & Query Transformers
-│   ├── query/
-│   │   ├── hyde.py                 # HyDE query transformation module
-│   │   └── multi_query.py          # Multi-query perspective expansion & RRF fusion
-│   ├── retrieval/
-│   │   ├── dense_retriever.py      # Chroma vector database client
-│   │   ├── bm25_retriever.py       # Rank-BM25 sparse keyword retriever
-│   │   ├── hybrid_retriever.py     # Hybrid search orchestrator with RRF
-│   │   └── reranker.py             # Cross-encoder joint scoring module
-│   └── generation/                 # LLM generation client with citation grounding
+│   ├── agents/                     # graph_state.py, nodes.py, crag.py, multi_hop.py
+│   ├── chunking/                   # base, naive, semantic, table_aware chunkers
+│   ├── generation/                 # generator.py (Groq + feedback + offline fallback)
+│   ├── ingestion/                  # edgar_downloader, html_parser, table_extractor, preprocessor
+│   ├── pipeline/                   # naive, hybrid, rerank, agentic, pipeline_config, rag_pipeline
+│   ├── query/                      # hyde.py, multi_query.py
+│   ├── retrieval/                  # base, dense, bm25, hybrid, reranker
+│   └── safety/                     # company_filter, scope_guard, pii_detector, toxicity_guard, guard
 ├── tests/
-│   ├── unit/                       # Unit tests (transformers, rerankers, retrievers, chunkers)
-│   └── integration/                # Pipeline integration & schema validation tests
-├── advanced-rag-eval-lab-project-spec.md # Technical specification & milestone blueprint
-├── FINRAG_EVAL_LAB_GUIDE.md        # Comprehensive multi-phase implementation roadmap
-└── requirements.txt                # Locked production dependencies
+│   ├── conftest.py                 # Offline-safe pytest defaults
+│   ├── unit/                       # 10 unit test modules
+│   └── integration/                # test_ingestion_pipeline.py, test_api.py
+├── Dockerfile
+├── docker-compose.yml
+├── FINRAG_EVAL_LAB_GUIDE.md        # Original multi-phase implementation roadmap
+└── requirements.txt
 ```
 
 ---
 
 ## 🚀 Quickstart & Setup
 
-### 1. Clone & Set Up Environment
+### 1. Clone & Install
 
 ```bash
-git clone https://github.com/your-username/finrag-eval-lab.git
-cd finrag-eval-lab
+git clone https://github.com/prvn-kumar01/Advance-RAG.git
+cd Advance-RAG
 
-# Create and activate virtual environment
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .\.venv\Scripts\activate
+source .venv/bin/activate  # Windows: .\.venv\Scripts\activate
 
-# Install dependencies and Presidio NER model
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
 ```
 
 ### 2. Configure Environment Variables
 
-Copy the template and configure your API keys:
-
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env`:
+Key variables (matching [config/settings.py](config/settings.py)):
+
 ```ini
 GROQ_API_KEY=your_groq_api_key_here
-GROQ_MODEL=llama-3.3-70b-versatile
-EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+TAVILY_API_KEY=your_tavily_api_key_here
+GENERATION_MODEL=qwen/qwen3.8-27b
+EMBEDDING_MODEL=all-MiniLM-L6-v2
 RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
-CHROMA_PERSIST_DIR=./vectorstores/chroma
-SEC_USER_AGENT="FinRAGResearch user@organization.com"
+SEC_EDGAR_COMPANY_NAME=FinRAGLab
+SEC_EDGAR_EMAIL=researcher@example.com
+PRESIDIO_SPACY_MODEL=en_core_web_sm
 ```
 
-### 3. Run the Automated Test Suite
-
-Verify system integrity across all 66 unit and integration tests (offline-safe via `tests/conftest.py`):
+### 3. Run the Test Suite (66 Tests)
 
 ```bash
 pytest -v
 ```
 
----
-
-## 🧪 Running the Evaluation Harness & Ablations
-
-Execute the full ablation matrix across all five architectural configurations against the golden dataset:
-
-```bash
-python evals/harness/run_stage4_eval.py
-```
-
-This benchmark computes and outputs:
-1. **Per-Query Performance**: Hit rate, MRR, precision, token recall, and latency for every golden test case.
-2. **Category-Level Breakdown**: Comparative queries, risk disclosures, revenue segments, and balance sheet metrics.
-3. **Trade-Off Analysis**: Absolute quality gain vs. latency and compute overhead.
-4. **Machine-Readable Artifacts**: Exports results to `results/phase4_reranking.json` and generates summary metrics.
+`tests/conftest.py` sets `HF_HUB_OFFLINE=1` and disables tracing by default so unit and integration tests run cleanly offline.
 
 ---
 
-## 🔍 Interactive Query Execution
+## 🔍 Programmatic & CLI Usage
 
-Execute queries programmatically through the modular pipeline:
+### Unified `RAGPipeline` (Recommended)
 
 ```python
-from src.pipeline.rerank_pipeline import RerankPipeline
+from src.pipeline import PipelineConfig, RAGPipeline
 
-# Initialize production pipeline with Multi-Query and Cross-Encoder Reranking
-pipeline = RerankPipeline(
-    use_hybrid=True,
-    use_reranker=True,
-    use_multi_query=True,
-    top_k_retrieval=20,
-    top_k_final=5
+config = PipelineConfig.from_preset("full_pipeline", enable_web_search=False)
+pipeline = RAGPipeline(config=config)
+assert pipeline.load_index()
+
+result = pipeline.query(
+    "Compare Apple and Microsoft operating income in fiscal year 2024."
 )
 
-result = pipeline.query("Compare Apple's Services revenue growth with Microsoft Cloud in FY2024.")
+print(result["answer"])
+print("Route:", result["route"], "| Safety:", result["safety"])
+print("Trace:", result["steps"])
+print("Latency (ms):", result["latencies_ms"], "| Est. Cost: $", result["estimated_cost_usd"])
+```
 
-print(f"Answer:\n{result.answer}\n")
-print(f"Citations: {result.citations}")
-print(f"Latency: {result.latency_ms:.2f} ms")
+### CLI
+
+```bash
+python -m src.pipeline.rag_pipeline --preset full_pipeline --query "What was Apple's total net sales for fiscal year 2024?" --company AAPL
 ```
 
 ---
 
-## 🌐 FastAPI Server & Docker (Phase 9 / MVP-3)
+## 🧪 Evaluation Harnesses & CI Gates
+
+```bash
+python -m evals.harness.run_baseline_eval                       # Phase 2 naive baseline
+python -m evals.harness.run_stage3_eval                         # Phase 3 hybrid search
+python -m evals.harness.run_stage4_eval                         # Phase 4 5-config ablation
+python -m evals.harness.run_stage5_eval --collection v3_table_fixed
+python -m evals.harness.run_stage6_eval                         # Phase 6 safety gates
+python -m evals.harness.run_stage7_eval                         # Phase 7 5-tier ablation & comparison_table.md
+python -m evals.harness.run_suite                               # Full 45-case + safety CI suite (PASS/REVIEW/BLOCK)
+python -m evals.harness.run_suite --safety-only                 # PR CI mode (no vectorstore needed)
+```
+
+---
+
+## 🌐 FastAPI Server, Dashboard & Docker
 
 ```bash
 # Run locally
 uvicorn api.main:app --host 0.0.0.0 --port 8000
 
-# Or via Docker Compose
+# Or via Docker Compose (requires Docker Desktop / daemon running)
 docker compose up --build
 ```
 
-Key endpoints:
-- `GET /` — interactive FinRAG-Eval Lab web dashboard (preset picker, tenant filter, trace viewer, CI scorecard)
-- `GET /health` — service status, index readiness, allowed tenants
-- `POST /api/v1/query` — `{"question": "...", "company": "AAPL", "preset": "full_pipeline"}`
-- `GET /api/v1/eval/latest` — latest CI evaluation report
-- `POST /api/v1/eval/run` — `{"mode": "safety_only" | "fast" | "full"}`
-
-CI Regression Suite:
-```bash
-python -m evals.harness.run_suite                 # Full 45-case + safety gates
-python -m evals.harness.run_suite --safety-only   # PR CI mode (no vectorstores needed)
-```
+| Endpoint | Purpose |
+|---|---|
+| `GET /` | Interactive FinRAG-Eval Lab web dashboard |
+| `GET /docs` | Swagger / OpenAPI documentation |
+| `GET /health` | Service status, default preset/collection, `index_ready`, allowed companies |
+| `POST /api/v1/query` | `{"question": "...", "company": "AAPL", "preset": "full_pipeline", "enable_web_search": false}` |
+| `GET /api/v1/eval/latest` | Latest saved CI suite or Phase 7 benchmark report |
+| `POST /api/v1/eval/run` | Trigger CI suite (`{"mode": "safety_only" \| "fast" \| "full"}`) |
 
 ---
 
-## 📈 Engineering Roadmap & Development Phases
+## 📈 Roadmap Status (10 / 10 Complete)
 
-- [x] **Phase 0**: Project scaffolding, Pydantic v2 configuration, and logging architecture.
-- [x] **Phase 1**: SEC EDGAR automated ingestion, table extraction, and v1 golden benchmark dataset.
-- [x] **Phase 2**: Naive RAG baseline (Dense Chroma retrieval, fixed chunking, v0 reference scores).
-- [x] **Phase 3**: Semantic & table-aware chunking, BM25 sparse search, and Reciprocal Rank Fusion.
-- [x] **Phase 4**: Query transformation (HyDE, Multi-Query) and Cross-Encoder reranking (**MVP-1 Checkpoint: 80% Hit@5**).
-- [x] **Phase 5**: Agentic RAG — LangGraph state machine with Corrective RAG (CRAG), Self-RAG reflection, and Multi-Hop decomposition (`results/phase5_agentic_report.md`, `v3_table_fixed` index).
-- [x] **Phase 6**: Multi-Tenant Security — Strict company-isolation metadata filtering, PII redaction (Presidio `en_core_web_sm`), toxicity screen, and out-of-scope/injection guardrails (`PASS` in `results/phase6_safety_report.md`).
-- [x] **Phase 7**: Full Pipeline Integration & End-to-End Ablation — unified `RAGPipeline`, dual-stream table RRF, and `results/comparison_table.md` (**MVP-2 Checkpoint: 75.6% All-Hops / 91.7% Single-Hop / 57.1% Multi-Hop**).
-- [x] **Phase 8**: Production Operations — `LatencyTracker`, `CostTracker`, `ErrorTracker`, `METRIC_REGISTRY`, `2σ` noise floor, `run_suite.py` (`PASS`/`REVIEW`/`BLOCK`), and `.github/workflows/eval_gate.yml`.
-- [x] **Phase 9**: Production API & Deployment — FastAPI service (`api/`), `docker-compose.yml`, stage-by-stage write-up, and test suite (**MVP-3 Checkpoint: 66/66 passing, CI `PASS`**).
+- [x] **Phase 0**: Project scaffolding, config management, Loguru logging, Dockerfile.
+- [x] **Phase 1**: SEC EDGAR 10-K ingestion, table extraction, `v1_baseline_golden.json` (25 pairs).
+- [x] **Phase 2**: Naive RAG baseline (`v1_naive`, `v0` reference scores).
+- [x] **Phase 3**: Semantic & table-aware chunking, BM25 + ChromaDB + RRF (`v2_hybrid`).
+- [x] **Phase 4**: HyDE, Multi-Query expansion, Cross-Encoder reranking (**MVP-1** — `80.0%` Hit@5 on `v1`).
+- [x] **Phase 5**: Agentic RAG — LangGraph CRAG/Self-RAG, Multi-Hop decomposition, `v3_table_fixed` index, `v3_multihop_golden.json` (45 pairs).
+- [x] **Phase 6**: Multi-Tenant Safety — pre-search company isolation, scope/injection guard, Presidio PII (`en_core_web_sm`), toxicity guard, `v4_safety_golden.json` (30 adversarial cases).
+- [x] **Phase 7**: Unified `RAGPipeline`, dual-stream table RRF, 5-tier ablation, `results/comparison_table.md` (**MVP-2** — `75.6%` All-Hops / `91.7%` Single-Hop / `57.1%` Multi-Hop).
+- [x] **Phase 8**: Ops trackers (`p50`/`p95`/`p99`, cost, error rate), `METRIC_REGISTRY`, `2σ` noise floor, `run_suite.py`, `.github/workflows/eval_gate.yml`.
+- [x] **Phase 9**: FastAPI service, Presidio warm-up, interactive web dashboard (`GET /`), `docker-compose.yml`, stage-by-stage write-up (**MVP-3**).
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Layer | Component | Architectural Choice & Rationale |
+| Layer | Technology | Role |
 |---|---|---|
-| **Embeddings** | `sentence-transformers/all-MiniLM-L6-v2` | Low latency (384-dim), strong semantic density, zero inference cost. |
-| **Vector Store** | ChromaDB | Embedded, ACID-compliant, zero external infrastructure overhead. |
-| **Lexical Search** | `rank-bm25` | Strict token matching for exact financial figures, CIKs, and GAAP line items. |
-| **Reranker** | `cross-encoder/ms-marco-MiniLM-L-6-v2` | High-fidelity cross-attention scoring over candidate passages. |
-| **LLM Inference** | Groq (`llama-3.3-70b-versatile` / `qwen-2.5-32b`) | Sub-second inference speeds for real-time multi-query expansion and generation. |
-| **Evaluation** | DeepEval | Reference-based evaluation, G-Eval framework, CI test integration. |
-| **Orchestration** | LangGraph & LangChain Core | State-machine driven workflows for multi-step reasoning and fallbacks. |
-| **Validation** | Pydantic v2 & Pytest | Strict runtime contract enforcement and regression testing. |
+| **Embeddings** | `sentence-transformers/all-MiniLM-L6-v2` | Local 384-dim dense embeddings (zero inference cost) |
+| **Vector Store** | ChromaDB | Persistent embedded cosine similarity store (`v1_naive`, `v2_hybrid`, `v3_table_fixed`) |
+| **Lexical Search** | `rank-bm25` (`BM25Okapi`) | Exact matching for dollar amounts, percentages, and GAAP terms |
+| **Reranker** | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Cross-attention passage reranking |
+| **LLM Inference** | Groq (`qwen/qwen3.8-27b` default) | Fast inference for generation, grading, rewriting, and decomposition |
+| **Web Fallback** | `tavily-python` | Optional CRAG external search fallback |
+| **Orchestration** | `langgraph` | State-machine CRAG & Self-RAG control flow |
+| **Safety & PII** | `presidio-analyzer` / `presidio-anonymizer` (`en_core_web_sm`) | PII & API-key redaction with SEC benign whitelisting |
+| **Evaluation** | DeepEval + custom harnesses + `tiktoken` | Component, multi-hop, safety, ops, and CI regression gating |
+| **API & UI** | FastAPI + Uvicorn + static HTML/JS dashboard | REST endpoints, OpenAPI docs, interactive workbench |
+| **Logging & CI** | Loguru + LangSmith (optional for LangGraph) + GitHub Actions | Rotating file/console logs and automated PR safety gating |
+
+---
+
+## ⚠️ Known Caveats & Scope Notes
+
+- **Filing coverage:** Currently includes 3 SEC **10-K** filings (`AAPL`, `MSFT`, `TSLA`)—no 10-Qs yet. Note that the local files in `data/processed/` are still named/tagged `FY2024` even though the downloaded SEC filings are Apple FY2025, Microsoft FY2026, and Tesla FY2025 (containing 3-year comparative columns including FY2024).
+- **Eval mode:** The full 45-case ablation (`results/comparison_table.md`) and CI suite use deterministic retrieval & safety gates for reproducibility; live Groq generation was verified on a 5-query sample and live CRAG/Multi-Hop smoke checks.
+- **GitHub Actions CI:** Runs `pytest` + `run_suite --safety-only` because `vectorstores/` and `data/raw/` are gitignored; full retrieval gating runs locally or with mounted/cached indexes.
+- **Docker:** `docker-compose.yml` is validated YAML, and `Dockerfile` installs `en_core_web_sm`; run `docker compose up --build` locally with Docker Desktop active to verify the container image end-to-end.
+- **Test hygiene:** `tests/integration/test_api.py` calls `POST /api/v1/eval/run` (`safety_only`), which overwrites `results/ci_suite_latest.{json,md}` locally.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+MIT License
