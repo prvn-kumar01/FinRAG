@@ -1,5 +1,7 @@
 # FinRAG-Eval Lab — Multi-Tenant Advanced Financial RAG & CI Evaluation System
 
+[![CI/CD & Eval Gate](https://github.com/prvn-kumar01/FinRAG/actions/workflows/eval_gate.yml/badge.svg)](https://github.com/prvn-kumar01/FinRAG/actions/workflows/eval_gate.yml)
+[![GHCR Image](https://img.shields.io/badge/GHCR-ghcr.io%2Fprvn--kumar01%2Ffinrag-2496ED?logo=docker&logoColor=white)](https://github.com/prvn-kumar01/FinRAG/pkgs/container/finrag)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Status](https://img.shields.io/badge/Status-MVP--3%20Complete%20(10%2F10%20Phases)-brightgreen.svg)]()
 [![CI Gate](https://img.shields.io/badge/CI%20Suite-PASS%20(12%2F12%20Metrics)-brightgreen.svg)]()
@@ -122,7 +124,7 @@ Designed to fix the real failure modes of naive RAG in high-stakes financial dis
 ## 📁 Repository Structure
 
 ```
-├── .github/workflows/eval_gate.yml # GitHub Actions CI gate (pytest + --safety-only)
+├── .github/workflows/eval_gate.yml # 3-job CI/CD: pytest + safety gate, Trivy scan, GHCR push
 ├── api/
 │   ├── main.py                     # FastAPI app, lifespan preload & dashboard route
 │   ├── models/                     # Pydantic v2 request/response schemas
@@ -138,6 +140,10 @@ Designed to fix the real failure modes of naive RAG in high-stakes financial dis
 │       ├── v1_baseline_golden.json # 25 verified QA pairs
 │       ├── v3_multihop_golden.json # 45 pairs (25 v1 + 20 verbatim-checked multi-hop)
 │       └── v4_safety_golden.json   # 30 adversarial safety test cases
+├── deploy/
+│   ├── k8s/                        # Kustomize manifests (ConfigMap, Deployment, Service, HPA)
+│   ├── nginx.conf                  # Reverse proxy, security headers, rate limit, 120s LLM timeouts
+│   └── DEPLOYMENT.md               # Compose, Cloud Run, Kubernetes & HF Spaces runbook
 ├── evals/
 │   ├── datasets/                   # golden_dataset_generator.py, dataset_validator.py
 │   ├── harness/                    # run_baseline_eval, run_stage3..7_eval, metric_registry, noise_floor, run_suite
@@ -145,6 +151,8 @@ Designed to fix the real failure modes of naive RAG in high-stakes financial dis
 │   └── reports/                    # report_generator.py
 ├── notebooks/                      # 01_data_exploration.ipynb, 02_chunking_comparison.ipynb
 ├── results/                        # JSON benchmarks, phase reports, comparison_table.md, ci_suite_latest.*
+├── scripts/
+│   └── bootstrap_index.py          # Idempotent startup builder for v3_table_fixed
 ├── src/
 │   ├── agents/                     # graph_state.py, nodes.py, crag.py, multi_hop.py
 │   ├── chunking/                   # base, naive, semantic, table_aware chunkers
@@ -158,9 +166,13 @@ Designed to fix the real failure modes of naive RAG in high-stakes financial dis
 │   ├── conftest.py                 # Offline-safe pytest defaults
 │   ├── unit/                       # 10 unit test modules
 │   └── integration/                # test_ingestion_pipeline.py, test_api.py
-├── Dockerfile
-├── docker-compose.yml
+├── .dockerignore
+├── Dockerfile                      # Multi-stage CPU-only PyTorch, non-root UID 10001
+├── docker-compose.yml              # Hardened local stack (cap_drop ALL, 2g/2vCPU limits)
+├── Makefile                        # Unified test, eval, index, Docker & K8s targets
+├── PROJECT_DOCUMENTATION.md        # Complete Hindi/English system walkthrough
 ├── FINRAG_EVAL_LAB_GUIDE.md        # Original multi-phase implementation roadmap
+├── requirements-deploy.txt         # Slim production runtime deps
 └── requirements.txt
 ```
 
@@ -171,8 +183,8 @@ Designed to fix the real failure modes of naive RAG in high-stakes financial dis
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/prvn-kumar01/Advance-RAG.git
-cd Advance-RAG
+git clone https://github.com/prvn-kumar01/FinRAG.git
+cd FinRAG
 
 python -m venv .venv
 source .venv/bin/activate  # Windows: .\.venv\Scripts\activate
@@ -308,12 +320,35 @@ docker compose up --build
 
 ---
 
+## 🚢 DevOps, CI/CD & Production Deployment
+
+Full runbook: [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md)
+
+- **3-Job GitHub Actions Pipeline ([`.github/workflows/eval_gate.yml`](.github/workflows/eval_gate.yml)) — Passing `3 / 3`:**
+  1. **`Tests & Safety Eval Gate`:** caches `~/.cache/huggingface`, runs all 66 `pytest` checks + `evals.harness.run_suite --safety-only`, and uploads eval artifacts.
+  2. **`Secret & Dependency Scan (Trivy)`:** runs `aquasecurity/trivy-action@v0.36.0` filesystem scan across `vuln`, `secret`, and `misconfig`.
+  3. **`Build, Scan & Push Image (GHCR)`:** builds the multi-stage image with Docker Buildx + GHA layer cache, runs a Trivy container scan on PRs, and publishes `ghcr.io/prvn-kumar01/finrag:latest` + `:sha-<commit>` on `main`.
+- **Hardened Multi-Stage Container ([`Dockerfile`](Dockerfile), [`requirements-deploy.txt`](requirements-deploy.txt), [`.dockerignore`](.dockerignore)):** CPU-only PyTorch wheel, isolated `/opt/venv`, spaCy `en_core_web_sm`, non-root `appuser` (UID `10001`), dynamic `${PORT:-8000}`, Python `HEALTHCHECK`, optional `--build-arg PREBUILD_INDEX=1`, and idempotent index startup via [`scripts/bootstrap_index.py`](scripts/bootstrap_index.py).
+- **Hardened Local Stack ([`docker-compose.yml`](docker-compose.yml)):** `no-new-privileges:true`, `cap_drop: [ALL]`, `2g` / `2.0` vCPU limits, `:ro` data mounts, named volumes (`finrag_vectorstores`, `finrag_hf_cache`), and `tmpfs /tmp`.
+- **Kubernetes & Edge Proxy ([`deploy/k8s/`](deploy/k8s/), [`deploy/nginx.conf`](deploy/nginx.conf)):** Kustomize-ready `ConfigMap`, `Secret` template, zero-downtime `Deployment` (`maxUnavailable: 0`, startup/readiness/liveness probes, non-root `securityContext`), `Service`, and `HPA` (1–4 pods), paired with an Nginx config featuring security headers, `10r/m` rate limiting on `/api/`, and `120s` LLM timeouts.
+- **Developer Workflow ([`Makefile`](Makefile)):** `make test`, `make eval-ci`, `make eval-full`, `make index`, `make serve`, `make docker-up`, and `make k8s-dry-run`.
+
+```bash
+# Pull the published GHCR image directly (set package visibility to Public if private)
+docker pull ghcr.io/prvn-kumar01/finrag:latest
+
+# Validate Kubernetes manifests offline
+kubectl kustomize deploy/k8s/
+```
+
+---
+
 ## ⚠️ Known Caveats & Scope Notes
 
 - **Filing coverage:** Currently includes 3 SEC **10-K** filings (`AAPL`, `MSFT`, `TSLA`)—no 10-Qs yet. Note that the local files in `data/processed/` are still named/tagged `FY2024` even though the downloaded SEC filings are Apple FY2025, Microsoft FY2026, and Tesla FY2025 (containing 3-year comparative columns including FY2024).
 - **Eval mode:** The full 45-case ablation (`results/comparison_table.md`) and CI suite use deterministic retrieval & safety gates for reproducibility; live Groq generation was verified on a 5-query sample and live CRAG/Multi-Hop smoke checks.
-- **GitHub Actions CI:** Runs `pytest` + `run_suite --safety-only` because `vectorstores/` and `data/raw/` are gitignored; full retrieval gating runs locally or with mounted/cached indexes.
-- **Docker:** `docker-compose.yml` is validated YAML, and `Dockerfile` installs `en_core_web_sm`; run `docker compose up --build` locally with Docker Desktop active to verify the container image end-to-end.
+- **GitHub Actions CI:** Runs 3 jobs (`pytest` + `--safety-only`, Trivy filesystem scan, and multi-stage Docker build/push to GHCR) because `vectorstores/` and `data/raw/` are gitignored; full 45-case retrieval gating runs locally or with mounted/cached indexes. Trivy currently runs in non-blocking audit mode (`exit-code: "0"`).
+- **Docker:** The multi-stage `Dockerfile` builds and pushes cleanly in GitHub Actions; `docker compose up --build` has not been executed locally on this machine because Docker Desktop daemon is stopped.
 - **Test hygiene:** `tests/integration/test_api.py` calls `POST /api/v1/eval/run` (`safety_only`), which overwrites `results/ci_suite_latest.{json,md}` locally.
 
 ---

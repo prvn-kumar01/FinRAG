@@ -25,8 +25,9 @@ spec:
         fsGroup: 10001
       containers:
         - name: finrag-api
-          # Replace <owner> with your GitHub username/org after GHCR workflow pushes
-          image: ghcr.io/<owner>/finrag-eval-lab:latest
+          # Published by .github/workflows/eval_gate.yml on push to main.
+          # Pin :sha-<commit> instead of :latest for deterministic rollouts.
+          image: ghcr.io/prvn-kumar01/finrag:latest
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
