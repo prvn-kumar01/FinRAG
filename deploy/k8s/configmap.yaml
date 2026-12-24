@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: finrag-config
+data:
+  ENVIRONMENT: "production"
+  PORT: "8000"
+  LOG_LEVEL: "INFO"
+  GENERATION_MODEL: "qwen/qwen3.8-27b"
+  EMBEDDING_MODEL: "all-MiniLM-L6-v2"
+  RERANKER_MODEL: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+  PRESIDIO_SPACY_MODEL: "en_core_web_sm"
+  ENABLE_PII_REDACTION: "true"
+  ENABLE_SCOPE_GUARD: "true"
+  ENABLE_TOXICITY_GUARD: "true"
+  ENABLE_WEB_SEARCH_FALLBACK: "false"

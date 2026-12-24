@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Apply with: kubectl apply -k deploy/k8s/
+# Create the real secret first (never commit secret.yaml):
+#   kubectl create secret generic finrag-secrets \
+#     --from-literal=GROQ_API_KEY=... \
+#     --from-literal=TAVILY_API_KEY=...
+
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - hpa.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: finrag-eval-lab
+      app.kubernetes.io/component: api
+    includeSelectors: false

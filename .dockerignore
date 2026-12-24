@@ -1,0 +1,38 @@
+# Secrets & local environment (NEVER bake into image)
+.env
+.env.*
+!.env.example
+
+# Version control & CI
+.git
+.github
+.gitignore
+
+# Virtual environments & caches
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.ipynb_checkpoints
+
+# Large raw filings & local runtime state (mount or bootstrap at runtime)
+data/raw
+vectorstores
+logs
+*.log
+
+# Dev-only docs & notebooks
+notebooks
+tests
+FINRAG_EVAL_LAB_GUIDE.md
+PROJECT_DOCUMENTATION.md
+advanced-rag-eval-lab-project-spec.md
+README.md
+docker-compose.yml
+deploy
+Makefile

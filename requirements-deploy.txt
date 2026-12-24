@@ -1,0 +1,30 @@
+# Slim production runtime dependencies for FinRAG-Eval Lab API & Dashboard.
+# Excludes dev/eval-only packages (deepeval, pytest, sec-edgar-downloader, bs4, lxml).
+# CPU-only torch is installed separately in the Dockerfile to reduce image size by ~2 GB.
+
+# === Core & Config ===
+python-dotenv>=1.0.0
+pyyaml>=6.0
+loguru>=0.7.0
+pydantic>=2.5.0
+numpy>=1.24.0
+
+# === Retrieval, Embeddings & Reranking ===
+sentence-transformers>=3.0.0
+chromadb>=0.5.0
+rank-bm25>=0.2.2
+
+# === LLM, Agentic RAG & Token Estimation ===
+groq>=0.11.0
+langgraph>=0.2.0
+tavily-python>=0.5.0
+tiktoken>=0.7.0
+
+# === Multi-Tenant Safety & PII ===
+presidio-analyzer>=2.2.0
+presidio-anonymizer>=2.2.0
+spacy>=3.7.0
+
+# === API Server ===
+fastapi>=0.115.0
+uvicorn>=0.32.0
